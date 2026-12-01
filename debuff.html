@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="뿔레전쟁 클리커 디버프 효율 계산기 — 난이도별로 약화·피해 면제·무력화·회피·무효화·둔화 1%p 가 DPS 몇 %인지, 아티팩트 바꾸기 비교">
+<title>디버프 효율 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #f3f1ec; --panel: #fbfaf7; --panel-2: #ece8df; --line: #d9d3c6; --fg: #23211c; --muted: #6b665a;
+  --accent: #9a5b1c; --accent-soft: #f1e2cf; --good: #2f7a4a; --good-soft: #dcefe2; --bad: #b23a2e; --bad-soft: #f5dcd8;
+  --grid: #e4dfd4; --curve: #9a5b1c; --fill: rgba(154, 91, 28, .10);
+  --f-display: "Black Han Sans", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17150f; --panel: #1f1c16; --panel-2: #29251d; --line: #3a352a; --fg: #ebe6da; --muted: #a39b88;
+    --accent: #d99a55; --accent-soft: #3b2c1b; --good: #5cc283; --good-soft: #1c3325; --bad: #ec7363; --bad-soft: #3d1f1b;
+    --grid: #2e2a21; --curve: #d99a55; --fill: rgba(217, 154, 85, .12);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17150f; --panel: #1f1c16; --panel-2: #29251d; --line: #3a352a; --fg: #ebe6da; --muted: #a39b88;
+  --accent: #d99a55; --accent-soft: #3b2c1b; --good: #5cc283; --good-soft: #1c3325; --bad: #ec7363; --bad-soft: #3d1f1b;
+  --grid: #2e2a21; --curve: #d99a55; --fill: rgba(217, 154, 85, .12);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 18px 16px 48px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+header nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+h1 { font: 26px/1.2 var(--f-display); margin: 0; letter-spacing: .5px; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+a { color: var(--accent); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+label { display: inline-flex; align-items: center; gap: 6px; }
+input, select { font: 15px var(--f-num); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+select { font-family: var(--f-body); }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+input.pc { width: 6.4em; } input.dp { width: 8.5em; } input.dl { width: 5.2em; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.muted { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+td.r, th.r { text-align: right; } td.r { font-family: var(--f-num); }
+td.w { white-space: normal; min-width: 11em; }
+.tbl-wrap { overflow-x: auto; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.sum { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 14px; }
+.sum.good { background: var(--good-soft); } .sum.bad { background: var(--bad-soft); }
+.big { font: 600 20px var(--f-num); }
+.chips { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.chips button { font: 14px var(--f-body); color: var(--fg); background: var(--panel); border: 0; padding: 6px 12px; cursor: pointer; }
+.chips button + button { border-left: 1px solid var(--line); }
+.chips button.on { background: var(--accent-soft); font-weight: 600; }
+.inp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; }
+.inp label { justify-content: space-between; }
+.rank { display: inline-block; min-width: 1.6em; text-align: center; font: 600 13px var(--f-num); border-radius: 5px; padding: 0 4px; background: var(--panel-2); border: 1px solid var(--line); }
+.rank.top { background: var(--accent-soft); border-color: var(--accent); }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.ch { position: relative; border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 4px; background: var(--bg); }
+.ch h3 { font-size: 14px; margin: 0 0 2px; display: flex; justify-content: space-between; gap: 6px; }
+.ch h3 small { font: 12px var(--f-num); color: var(--muted); font-weight: 400; }
+.ch svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.ch svg text { font: 10px var(--f-num); fill: var(--muted); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; z-index: 2; }
+.tip b { font-family: var(--f-num); }
+.cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; }
+.cmp label { justify-content: space-between; }
+@media (max-width: 640px) {
+  .inp, .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  h1 { font-size: 22px; }
+  input, select { font-size: 16px; }
+  th, td { padding: 6px 3px; }
+  table { font-size: 13px; }
+  .card { padding: 12px; }
+}
+@media (max-width: 400px) { .inp, .cmp { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>디버프 효율 계산기</h1>
+    <nav><a href="./">재화 효율 →</a><a href="arti.html">아티팩트 획득 →</a><a href="random.html">랜용 스킬 뽑기 →</a></nav>
+  </header>
+
+  <section class="card">
+    <h2>① 난이도 · 내 디버프 감소 값</h2>
+    <div class="row">
+      <label>난이도 <select id="df"></select></label>
+      <span class="chips" id="bm"><button type="button" data-b="0" class="on">일반 몬스터</button><button type="button" data-b="1">보스</button></span>
+    </div>
+    <div class="inp" id="inp"></div>
+    <p class="note">전투 화면 오른쪽 적 디버프 아래의 <b>빨간 − 값</b>을 그대로 넣어요 (예: 약화 165% 아래 −143.88% → 143.88). 비우면 그 디버프는 계산에서 빼요.</p>
+  </section>
+
+  <section class="card">
+    <h2>② 어느 디버프를 올리는 게 나은가 — 1%p = DPS 몇 %</h2>
+    <div id="rankOut"></div>
+    <p class="note">'1%p 의 값' = 그 디버프 감소를 1%p 올렸을 때 이 난이도 몬스터들에게 들어가는 데미지가 평균 몇 % 늘어나는지 (몬스터마다 랜덤 특성 0~2칸을 게임 확률대로 섞은 평균). 이미 적 값보다 많이 줄인 몬스터에겐 0 이에요.</p>
+  </section>
+
+  <section class="card">
+    <h2>③ 효율 구간 그래프</h2>
+    <p class="note" style="margin-top:0">가로 = 내 감소 값, 세로 = 1%p 의 값 (DPS %). 점선 = 적 값 (기본 · 특성 1칸 · 2칸), 계단이 꺾이는 곳 = 그 몬스터들을 다 덮는 곳. 점 = 지금 내 값. 그래프를 누르거나 올려 보면 값이 나와요.</p>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section class="card">
+    <h2>④ 아티팩트 · 아이템 바꾸기 비교</h2>
+    <div class="row">
+      <label>바꾸기 전 DPS <input class="dp" type="number" id="d0" step="any" placeholder="412.3585"></label>
+      <label>바꾼 뒤 DPS <input class="dp" type="number" id="d1" step="any" placeholder="396.5682"></label>
+    </div>
+    <p class="note">공격 DPS 를 같은 단위로 (예: 412경 3585조 → 412.3585, 396경 5682조 → 396.5682). 바꾼 뒤 늘어나는 디버프 감소(%p)를 아래에 넣어요. 줄어들면 − 로.</p>
+    <div class="cmp" id="cmpInp"></div>
+    <div id="cmpOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>계산 방법 · 주의</h2>
+    <ul class="note" style="padding-left:18px;margin:0">
+      <li>약화 · 피해 면제 · 무력화 = 받는 데미지 × (1 − 남은 값), 회피 · 공격 무효화 = 명중 확률 × (1 − 남은 값), 둔화 = 공격 속도 × (1 − 남은 값). 남은 값 = 적 값 − 내 감소 (0 ~ 100%). 그래서 여섯 개 모두 1%p 의 값 = 1 ÷ (1 − 남은 값) 이에요.</li>
+      <li>적 값 = 난이도 기본 + 랜덤 특성 (회피 · 무효화 칸마다 +30, 나머지 +15). 공격 무효화는 몬스터 자체 무효화(몬스터마다 0 ~ 115%)도 더해요.</li>
+      <li>평균은 몬스터 마릿수 평균이에요. DPS 비율이라 리더 한 방에 잡는 덱은 DPS 가 올라도 처치 시간이 그대로일 수 있어요 (여러 방에 잡는 구간에서 그대로 들어가요).</li>
+      <li>④ 비교는 디버프마다 따로 평균을 내서 곱해요 (특성끼리 거의 따로 붙어서 차이가 작아요).</li>
+      <li>저항 · 방어막 · 부활 · 반사 · 공포 · 흡수 · 봉인은 식이 달라서 여기엔 없어요 — 덱 시뮬레이터의 문턱 지도로 보세요.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const DB = {"diffs":[{"name":"헬난","from":501,"to":1000,"tier":"헬","add":{"weak":0,"immune":0,"disable":0,"eva":35,"null":50,"slow":0},"boss":{"weak":0,"immune":0,"disable":0,"eva":50,"null":50,"slow":0}},{"name":"미난","from":1001,"to":1500,"tier":"미난","add":{"weak":0,"immune":0,"disable":0,"eva":50,"null":75,"slow":0},"boss":{"weak":0,"immune":0,"disable":0,"eva":50,"null":75,"slow":0}},{"name":"뿔난","from":1501,"to":2000,"tier":"뿔난","add":{"weak":0,"immune":0,"disable":0,"eva":65,"null":100,"slow":0},"boss":{"weak":0,"immune":0,"disable":0,"eva":80,"null":100,"slow":0}},{"name":"보이드","from":2001,"to":2500,"tier":"보이드","add":{"weak":20,"immune":0,"disable":0,"eva":80,"null":130,"slow":20},"boss":{"weak":30,"immune":0,"disable":0,"eva":95,"null":130,"slow":30}},{"name":"아카식","from":2501,"to":3000,"tier":"아카식","add":{"weak":30,"immune":0,"disable":0,"eva":90,"null":160,"slow":30},"boss":{"weak":40,"immune":0,"disable":0,"eva":105,"null":160,"slow":40}},{"name":"솔","from":3001,"to":3500,"tier":"솔","add":{"weak":70,"immune":60,"disable":0,"eva":115,"null":180,"slow":70},"boss":{"weak":80,"immune":70,"disable":0,"eva":130,"null":180,"slow":80}},{"name":"어비스 1","from":3501,"to":4000,"tier":"어비스","add":{"weak":120,"immune":85,"disable":65,"eva":140,"null":200,"slow":95},"boss":{"weak":130,"immune":95,"disable":65,"eva":150,"null":200,"slow":105}},{"name":"어비스 2","from":4001,"to":4500,"tier":"어비스","add":{"weak":130,"immune":95,"disable":75,"eva":150,"null":210,"slow":105},"boss":{"weak":140,"immune":105,"disable":75,"eva":160,"null":210,"slow":115}},{"name":"망각 1","from":4501,"to":5000,"tier":"어비스","add":{"weak":150,"immune":115,"disable":95,"eva":165,"null":225,"slow":120},"boss":{"weak":160,"immune":125,"disable":95,"eva":175,"null":225,"slow":130}},{"name":"망각 2","from":5001,"to":5500,"tier":"어비스","add":{"weak":160,"immune":125,"disable":105,"eva":175,"null":235,"slow":130},"boss":{"weak":170,"immune":135,"disable":105,"eva":185,"null":235,"slow":140}}],"tiers":{"헬":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.916667,0.083333],"null":[0.916667,0.083333],"slow":[1]},"미난":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.697436,0.289744,0.012821],"null":[0.842308,0.157692],"slow":[1]},"뿔난":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.588611,0.376723,0.034665],"null":[0.776973,0.223027],"slow":[1]},"보이드":{"weak":[0.581839,0.376844,0.041317],"immune":[1],"disable":[1],"eva":[0.581839,0.376844,0.041317],"null":[0.770261,0.229739],"slow":[0.581839,0.376844,0.041317]},"아카식":{"weak":[0.577884,0.376699,0.045417],"immune":[1],"disable":[1],"eva":[0.577884,0.376699,0.045417],"null":[0.766234,0.233766],"slow":[0.577884,0.376699,0.045417]},"솔":{"weak":[0.575281,0.376528,0.048191],"immune":[0.575281,0.376528,0.048191],"disable":[1],"eva":[0.575281,0.376528,0.048191],"null":[0.763545,0.236455],"slow":[0.575281,0.376528,0.048191]},"어비스":{"weak":[0.541311,0.39886,0.059829],"immune":[0.541311,0.39886,0.059829],"disable":[0.541311,0.39886,0.059829],"eva":[0.541311,0.39886,0.059829],"null":[0.740741,0.259259],"slow":[0.541311,0.39886,0.059829]}},"tv":{"weak":15,"immune":15,"disable":15,"eva":30,"null":30,"slow":15},"monNull":[[0,0.827195],[10,0.002558],[15,0.004263],[20,0.011253],[25,0.016624],[30,0.018627],[35,0.010699],[40,0.011083],[45,0.009378],[50,0.033973],[55,0.001705],[60,0.012234],[65,0.006095],[70,0.008269],[80,0.005925],[90,0.003836],[100,0.008184],[105,0.001705],[110,0.002302],[115,0.004092]],"bossNull":[[0,0.715596],[25,0.018349],[30,0.009174],[35,0.018349],[40,0.018349],[45,0.027523],[50,0.110092],[55,0.018349],[60,0.055046],[90,0.009174]]};
+const KEYS = [
+  ['weak', '약화'], ['immune', '피해 면제'], ['disable', '무력화'],
+  ['eva', '회피'], ['null', '공격 무효화'], ['slow', '둔화'],
+];
+const LS = 'bbule_debuff_calc_v1';
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
+const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), d);
+let S = { df: null, boss: 0, my: {}, dlt: {}, d0: '', d1: '' };
+try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) {}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? null : +v);
+
+// 적 값 분포: [[값, 확률], …]
+function enemyDist(dd, key, boss) {
+  const base = +((boss ? dd.boss : dd.add)[key] || 0);
+  const tv = DB.tv[key] || 15;
+  const st = (DB.tiers[dd.tier] || {})[key] || [1];
+  let own = [[0, 1]];
+  if (key === 'null') own = boss ? DB.bossNull : DB.monNull;
+  const m = new Map();
+  st.forEach((p, k) => { if (!(p > 0)) return; own.forEach(([v, q]) => { const x = base + k * tv + v; m.set(x, (m.get(x) || 0) + p * q); }); });
+  return [...m.entries()].sort((a, b) => a[0] - b[0]);
+}
+// 내 값 x → 몬스터마다 남은 값 g = clamp(E − x, 0, 100) / 100 → 데미지 배율 1 − g
+const mul = (E, x) => 1 - Math.min(1, Math.max(0, (E - x) / 100));
+// 내 값 x 에서 d%p 올렸을 때 평균 데미지 비율 (1 = 그대로). 데미지 0 인 몬스터는 0.01 로 봄
+function avgRatio(dist, x, d) {
+  let s = 0;
+  for (const [E, p] of dist) s += p * (Math.max(0.01, mul(E, x + d)) / Math.max(0.01, mul(E, x)));
+  return s;
+}
+const val1 = (dist, x) => (avgRatio(dist, x, 1) - 1) * 100;
+
+function diffs() { return DB.diffs; }
+function curDiff() { return diffs().find((d) => d.name === S.df) || diffs().find((d) => d.from === 4501) || diffs()[diffs().length - 1]; }
+const dname = (n) => n.replace(/^망각/, '오블리비언(망각)');
+
+function buildInputs() {
+  const sel = $('df');
+  sel.innerHTML = diffs().map((d) => `<option value="${d.name}">${dname(d.name)} (${d.from}~${d.to}층)</option>`).join('');
+  sel.value = curDiff().name; S.df = sel.value;
+  sel.onchange = () => { S.df = sel.value; save(); render(); };
+  document.querySelectorAll('#bm button').forEach((b) => {
+    b.classList.toggle('on', +b.dataset.b === +S.boss);
+    b.onclick = () => { S.boss = +b.dataset.b; document.querySelectorAll('#bm button').forEach((x) => x.classList.toggle('on', x === b)); save(); render(); };
+  });
+  $('inp').innerHTML = KEYS.map(([k, l]) => `<label>${l} <span><input class="pc" type="number" step="any" min="0" data-k="${k}" value="${S.my[k] != null ? S.my[k] : ''}" placeholder="0">%</span></label>`).join('');
+  $('inp').querySelectorAll('input').forEach((el) => { el.oninput = () => { S.my[el.dataset.k] = el.value; save(); render(); }; });
+  $('cmpInp').innerHTML = KEYS.map(([k, l]) => `<label>${l} <span><input class="dl" type="number" step="any" data-k="${k}" value="${S.dlt[k] != null ? S.dlt[k] : ''}" placeholder="0">%p</span></label>`).join('');
+  $('cmpInp').querySelectorAll('input').forEach((el) => { el.oninput = () => { S.dlt[el.dataset.k] = el.value; save(); renderCmp(); }; });
+  ['d0', 'd1'].forEach((id) => { $(id).value = S[id] || ''; $(id).oninput = () => { S[id] = $(id).value; save(); renderCmp(); }; });
+}
+
+function levelText(dd, key, boss) {
+  const base = +((boss ? dd.boss : dd.add)[key] || 0), tv = DB.tv[key] || 15;
+  if (key === 'null') return `${fmt(base, 0)} + 몬스터 자체 + 특성 ${tv}`;
+  const st = (DB.tiers[dd.tier] || {})[key] || [1];
+  return st.map((p, k) => `${fmt(base + k * tv, 0)}`).join(' / ');
+}
+function nextStep(dist, x) {
+  // x 위로 가장 가까운 적 값 (거기까지 올리면 그 몬스터들을 다 덮음)
+  for (const [E, p] of dist) if (E > x + 1e-9) {
+    let q = 0; for (const [E2, p2] of dist) if (E2 > x + 1e-9 && E2 <= E + 1e-9) q += p2;
+    return { E, q };
+  }
+  return null;
+}
+
+function render() {
+  const dd = curDiff(), boss = +S.boss === 1;
+  const rows = [];
+  KEYS.forEach(([k, l]) => {
+    const x = num(S.my[k]);
+    const dist = enemyDist(dd, k, boss);
+    const v = x == null ? null : val1(dist, x);
+    const nx = x == null ? null : nextStep(dist, x);
+    const left = x == null ? null : dist.reduce((s, [E, p]) => s + p * Math.min(100, Math.max(0, E - x)), 0);
+    rows.push({ k, l, x, dist, v, nx, left });
+  });
+  const ranked = rows.filter((r) => r.v != null).sort((a, b) => b.v - a.v);
+  const rk = new Map(ranked.map((r, i) => [r.k, i + 1]));
+  let h = '<div class="tbl-wrap"><table><thead><tr><th>순위</th><th>디버프</th><th class="r">내 값</th><th class="r">적 값 (기본 / 1칸 / 2칸)</th><th class="r">평균 남은 값</th><th class="r">1%p 의 값</th><th>다음 꺾임</th></tr></thead><tbody>';
+  rows.slice().sort((a, b) => (rk.get(a.k) || 99) - (rk.get(b.k) || 99)).forEach((r) => {
+    const n = rk.get(r.k);
+    h += `<tr><td>${n ? `<span class="rank${n === 1 ? ' top' : ''}">${n}</span>` : ''}</td><td>${r.l}</td>`
+      + `<td class="r">${r.x == null ? '<span class="muted">–</span>' : fmt(r.x)}</td>`
+      + `<td class="r">${levelText(dd, r.k, boss)}</td>`
+      + `<td class="r">${r.left == null ? '–' : fmt(r.left) + '%'}</td>`
+      + `<td class="r">${r.v == null ? '–' : `<b>DPS ${sgn(r.v)}%</b>`}</td>`
+      + `<td class="w">${r.x == null ? '' : r.nx ? `+${fmt(r.nx.E - r.x)}%p → 몬스터 ${fmt(r.nx.q * 100, 0)}% 더 덮음` : '<span class="pos">모두 덮음 (더 올려도 0)</span>'}</td></tr>`;
+  });
+  h += '</tbody></table></div>';
+  if (ranked.length >= 2) {
+    const a = ranked[0], b = ranked[ranked.length - 1];
+    h += `<div class="sum">지금은 <b>${a.l}</b> 1%p 가 가장 값어치가 커요 (DPS ${sgn(a.v)}%). ${b.v > 0 ? `${b.l} 1%p 의 ${fmt(a.v / b.v)}배.` : `${b.l}은 이미 다 덮어서 더 올려도 효과가 없어요.`}</div>`;
+  } else if (!ranked.length) h += '<p class="note">① 에 내 값을 넣으면 순위가 나와요.</p>';
+  $('rankOut').innerHTML = h;
+  drawCharts(rows, dd, boss);
+  renderCmp();
+}
+
+function drawCharts(rows, dd, boss) {
+  const W = 360, H = 170, L = 34, R = 10, T = 10, B = 24;
+  $('charts').innerHTML = rows.map((r) => `<div class="ch" data-k="${r.k}"><h3>${r.l} <small>${r.x == null ? '' : `내 값 ${fmt(r.x)} · 1%p = ${sgn(r.v)}%`}</small></h3><div class="tip"></div></div>`).join('');
+  rows.forEach((r) => {
+    const box = document.querySelector(`.ch[data-k="${r.k}"]`);
+    const Es = r.dist.map(([E]) => E);
+    const minE = Math.min(...Es), maxE = Math.max(...Es);
+    // 왼쪽 끝 = 거의 모든 몬스터가 데미지 0 에 가까워지는 곳(남은 값 90%) 보다 오른쪽 — 그 아래는 값이 치솟기만 해서 그래프가 안 보임
+    const maxS = Math.max(...r.dist.filter((p) => p[1] >= 0.01).map((p) => p[0]));
+    let lo = Math.max(0, Math.min(minE, r.x != null ? r.x : minE) - 40, maxS - 90), hi = Math.max(maxE, r.x != null ? r.x : 0) + 10;
+    if (r.x != null && r.x < lo) lo = r.x - 5;
+    lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10;
+    const step = Math.max(0.1, (hi - lo) / 600);
+    const pts = []; for (let x = lo; x <= hi + 1e-9; x += step) pts.push([x, Math.min(val1(r.dist, x), 10)]);
+    let yMax = Math.max(1, ...pts.map((p) => p[1])); yMax = yMax <= 2 ? Math.ceil(yMax * 4) / 4 : Math.ceil(yMax * 2) / 2;
+    const X = (x) => L + (x - lo) / (hi - lo) * (W - L - R), Y = (y) => T + (1 - y / yMax) * (H - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${r.l} 1%p 의 값 그래프">`;
+    const yt = yMax <= 1.5 ? 0.25 : yMax <= 3 ? 0.5 : 1;
+    for (let y = 0; y <= yMax + 1e-9; y += yt) s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid)" stroke-width="1"/><text x="${L - 4}" y="${Y(y) + 3}" text-anchor="end">${fmt(y, yt < 1 ? 2 : 0)}</text>`;
+    const xt = (hi - lo) > 120 ? 40 : (hi - lo) > 60 ? 20 : 10;
+    for (let x = Math.ceil(lo / xt) * xt; x <= hi; x += xt) s += `<text x="${X(x)}" y="${H - 8}" text-anchor="middle">${x}</text>`;
+    // 적 값 점선 (무효화는 값이 많아서 기본 + 30 칸만 글자)
+    const base = +((boss ? dd.boss : dd.add)[r.k] || 0), tv = DB.tv[r.k] || 15;
+    const marks = r.k === 'null' ? [base, base + tv] : [...new Set(Es)];
+    marks.forEach((E, i) => {
+      if (E < lo || E > hi) return;
+      const lab = r.k === 'null' ? (i ? `+${tv}` : '기본') : (E === base ? '기본' : `+${Math.round((E - base) / tv)}칸`);
+      s += `<line x1="${X(E)}" x2="${X(E)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1" opacity=".6"/><text x="${X(E) + 2}" y="${T + 9}">${lab}</text>`;
+    });
+    const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+    s += `<path d="${path}L${X(hi)},${Y(0)}L${X(lo)},${Y(0)}Z" fill="var(--fill)" stroke="none"/>`;
+    s += `<path d="${path}" fill="none" stroke="var(--curve)" stroke-width="2" stroke-linejoin="round"/>`;
+    s += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-width="1"/>`;
+    if (r.x != null && r.x >= lo && r.x <= hi) s += `<circle cx="${X(r.x)}" cy="${Y(Math.min(r.v, yMax))}" r="5" fill="var(--curve)" stroke="var(--bg)" stroke-width="2"/>`;
+    s += `<line class="hx" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--fg)" stroke-width="1" opacity="0"/>`;
+    s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
+    s += '</svg>';
+    box.insertAdjacentHTML('beforeend', s);
+    const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), hx = svg.querySelector('.hx');
+    const move = (ev) => {
+      const rc = svg.getBoundingClientRect(), px = (ev.clientX - rc.left) / rc.width * W;
+      if (px < L || px > W - R) { hide(); return; }
+      const x = Math.round((lo + (px - L) / (W - L - R) * (hi - lo)) * 10) / 10, v = val1(r.dist, x);
+      hx.setAttribute('x1', X(x)); hx.setAttribute('x2', X(x)); hx.setAttribute('opacity', '.35');
+      const left = r.dist.reduce((a, [E, p]) => a + p * Math.min(100, Math.max(0, E - x)), 0);
+      tip.innerHTML = `내 값 <b>${fmt(x, 1)}</b> → 1%p = <b>DPS ${sgn(v)}%</b><br><span class="muted">평균 남은 값 ${fmt(left, 1)}%</span>`;
+      tip.style.display = 'block';
+      const bx = box.getBoundingClientRect(), tx = ev.clientX - bx.left;
+      tip.style.left = Math.min(bx.width - tip.offsetWidth - 4, Math.max(4, tx + 10)) + 'px'; tip.style.top = '26px';
+    };
+    const hide = () => { tip.style.display = 'none'; hx.setAttribute('opacity', '0'); };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', hide);
+  });
+}
+
+function renderCmp() {
+  const dd = curDiff(), boss = +S.boss === 1;
+  const d0 = num(S.d0), d1 = num(S.d1);
+  const parts = [];
+  let deb = 1, any = false, miss = [];
+  KEYS.forEach(([k, l]) => {
+    const d = num(S.dlt[k]); if (!d) return;
+    any = true;
+    const x = num(S.my[k]); if (x == null) { miss.push(l); return; }
+    const r = avgRatio(enemyDist(dd, k, boss), x, d);
+    deb *= r; parts.push(`${l} ${sgn(d)}%p → 데미지 ${sgn((r - 1) * 100)}%`);
+  });
+  let h = '';
+  if (miss.length) h += `<p class="note neg">${miss.join(' · ')}: ① 에 지금 내 값을 넣어야 계산돼요.</p>`;
+  if (!any && (d0 == null || d1 == null)) { $('cmpOut').innerHTML = h + '<p class="note">DPS 전·후와 바뀌는 디버프를 넣으면 이득인지 나와요.</p>'; return; }
+  const dps = d0 > 0 && d1 > 0 ? d1 / d0 : 1;
+  const tot = dps * deb;
+  const pct = (tot - 1) * 100;
+  h += '<div class="tbl-wrap"><table><tbody>';
+  h += `<tr><td>공격 DPS</td><td class="r">${d0 > 0 && d1 > 0 ? sgn((dps - 1) * 100) + '%' : '–'}</td></tr>`;
+  parts.forEach((p) => { const [a, b] = p.split(' → '); h += `<tr><td>${a}</td><td class="r">${b.replace('데미지 ', '')}</td></tr>`; });
+  h += `<tr><td><b>합친 실제 데미지</b></td><td class="r"><b class="${pct > 0.005 ? 'pos' : pct < -0.005 ? 'neg' : ''}">${sgn(pct)}%</b></td></tr>`;
+  h += '</tbody></table></div>';
+  if (d0 > 0 && d1 > 0 && parts.length) {
+    const be = (1 / deb - 1) * 100;   // DPS 가 이만큼 변하면 본전
+    const beTxt = deb >= 1 ? `DPS 가 ${fmt(-be)}% 까지 떨어져도 본전` : `DPS 가 ${fmt(be)}% 넘게 올라야 본전`;
+    h += `<div class="sum ${pct > 0.005 ? 'good' : pct < -0.005 ? 'bad' : ''}">${pct > 0.005 ? '<b>바꾸는 게 이득</b>이에요.' : pct < -0.005 ? '<b>그대로 두는 게 이득</b>이에요.' : '거의 같아요.'} 이 디버프 변화면 ${beTxt}이에요 (지금 DPS 변화 ${sgn((dps - 1) * 100)}%).</div>`;
+  }
+  $('cmpOut').innerHTML = h;
+}
+
+if (!DB) document.body.innerHTML = '<p style="padding:20px">데이터가 없어요.</p>';
+else { buildInputs(); render(); }
+</script>
+</body>
+</html>
