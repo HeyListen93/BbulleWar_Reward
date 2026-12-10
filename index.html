@@ -117,6 +117,12 @@ const KEY = 'bbuleRewardCalc';
 let st = { from: 3246, to: 3495, time: '', bon: {}, next: [{ from: 3301, to: 3550, time: '' }] };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') st = Object.assign(st, s); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+if (!Array.isArray(st.next) || !st.next.length) st.next = [{ from: 3301, to: 3550, time: '' }];
+// 예전에 저장한 '시작 + 249' 구간(예: 5251~5500)은 지금 규칙의 끝 층으로 맞춤 (5251층~ = 5501층까지, 2026-12-10)
+const fixTo = (r) => { if (+r.from > 0 && linked(r.from, r.to)) r.to = autoTo(+r.from); };
+fixTo(st); st.next.forEach(fixTo);
+// 시작 층과 끝 층이 이어져 있는지 (저장 안 함) — 시작 층을 지웠다가 다시 쳐도 끝 층이 따라가게
+const LK = { cur: linked(st.from, st.to), next: st.next.map((n) => linked(n.from, n.to)) };
 
 const diffName = (f) => (DIFF.find((d) => f >= d[1] && f <= d[2]) || [''])[0];
 const rangeName = (a, b) => { const x = diffName(a), y = diffName(b); return x === y ? x : x + '~' + y; };
@@ -214,16 +220,16 @@ function renderAll() {
 
 document.addEventListener('input', (e) => {
   const t = e.target, d = t.dataset;
-  if (t.id === 'cf') { const v = +t.value; if (v > 0 && (+st.to < v || linked(st.from, st.to))) { st.to = autoTo(v); $('ct').value = st.to; } st.from = t.value; }
-  else if (t.id === 'ct') st.to = t.value;
+  if (t.id === 'cf') { const v = +t.value; if (v > 0 && (+st.to < v || LK.cur)) { st.to = autoTo(v); $('ct').value = st.to; LK.cur = true; } st.from = t.value; }
+  else if (t.id === 'ct') { st.to = t.value; LK.cur = linked(st.from, st.to); }
   else if (t.id === 'cm') st.time = t.value;
   else if (d.bon) st.bon[d.bon] = t.value;
   else if (d.nf != null) {
     const n = st.next[+d.nf], v = +t.value;
-    if (v > 0 && (+n.to < v || linked(n.from, n.to))) { n.to = autoTo(v); const o = document.querySelector(`[data-nt="${d.nf}"]`); if (o) o.value = n.to; }
+    if (v > 0 && (+n.to < v || LK.next[+d.nf])) { n.to = autoTo(v); const o = document.querySelector(`[data-nt="${d.nf}"]`); if (o) o.value = n.to; LK.next[+d.nf] = true; }
     n.from = t.value;
   }
-  else if (d.nt != null) st.next[+d.nt].to = t.value;
+  else if (d.nt != null) { const n = st.next[+d.nt]; n.to = t.value; LK.next[+d.nt] = linked(n.from, n.to); }
   else if (d.nm != null) st.next[+d.nm].time = t.value;
   else return;
   save(); renderOut();
@@ -232,8 +238,8 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'addNext') {
     const last = st.next[st.next.length - 1] || { from: +st.from, to: +st.to }, f = Math.min(TOP - 250, (+last.from || 1) + 50);
-    st.next.push({ from: f, to: autoTo(f), time: '' });
-  } else if (t.dataset.del != null) st.next.splice(+t.dataset.del, 1);
+    st.next.push({ from: f, to: autoTo(f), time: '' }); LK.next.push(true);
+  } else if (t.dataset.del != null) { st.next.splice(+t.dataset.del, 1); LK.next.splice(+t.dataset.del, 1); }
   else return;
   save(); renderNextInputs(); renderOut();
 });
