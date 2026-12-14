@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="뿔레전쟁 클리커 디버프 효율 계산기 — 난이도별로 약화·피해 면제·무력화·회피·무효화·둔화 1%p 가 DPS 몇 %인지, 아티팩트 바꾸기 비교">
+<meta name="description" content="뿔레전쟁 클리커 디버프 효율 계산기 — 난이도별로 약화·피해 면제·무력화·흡수·저항·회피·무효화·반사·둔화·공포·봉인·부활·방어막·최대/초기 체력 감소 1%p 가 DPS 몇 %인지, 아티팩트 바꾸기 비교">
 <title>디버프 효율 계산기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +77,7 @@ td.w { white-space: normal; min-width: 11em; }
 .tip b { font-family: var(--f-num); }
 .cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; }
 .cmp label { justify-content: space-between; }
+.grp { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px dashed var(--line); padding-top: 4px; }
 @media (max-width: 640px) {
   .inp, .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .charts { grid-template-columns: 1fr; }
@@ -105,13 +106,14 @@ td.w { white-space: normal; min-width: 11em; }
       <span class="chips" id="bm"><button type="button" data-b="0" class="on">일반 몬스터</button><button type="button" data-b="1">보스</button></span>
     </div>
     <div class="inp" id="inp"></div>
-    <p class="note">전투 화면 오른쪽 적 디버프 아래의 <b>빨간 − 값</b>을 그대로 넣어요 (예: 약화 165% 아래 −143.88% → 143.88). 비우면 그 디버프는 계산에서 빼요.</p>
+    <div class="row" id="opt" style="margin-top:10px"></div>
+    <p class="note">전투 화면 오른쪽 적 디버프 아래의 <b>빨간 − 값</b>을 그대로 넣어요 (예: 약화 165% 아래 −143.88% → 143.88). 공포는 공포 극복, 봉인은 봉인 무효화, 저항은 저항력 감소 값이에요. 비우면 그 디버프는 계산에서 빼요.</p>
   </section>
 
   <section class="card">
     <h2>② 어느 디버프를 올리는 게 나은가 — 1%p = DPS 몇 %</h2>
     <div id="rankOut"></div>
-    <p class="note">'1%p 의 값' = 그 디버프 감소를 1%p 올렸을 때 이 난이도 몬스터들에게 들어가는 데미지가 평균 몇 % 늘어나는지 (몬스터마다 랜덤 특성 0~2칸을 게임 확률대로 섞은 평균). 이미 적 값보다 많이 줄인 몬스터에겐 0 이에요.</p>
+    <p class="note">'1%p 의 값' = 그 디버프 감소를 1%p 올렸을 때 이 난이도 몬스터들에게 들어가는 데미지가 평균 몇 % 늘어나는지 (몬스터마다 랜덤 특성 0~2칸을 게임 확률대로 섞은 평균). 이미 적 값보다 많이 줄인 몬스터에겐 0 이에요. 속도·체력 종류는 같은 효과를 내는 DPS % 로 바꾼 값이라 데미지 쪽과 바로 비교할 수 있어요.</p>
   </section>
 
   <section class="card">
@@ -134,50 +136,99 @@ td.w { white-space: normal; min-width: 11em; }
   <section class="card">
     <h2>계산 방법 · 주의</h2>
     <ul class="note" style="padding-left:18px;margin:0">
-      <li>약화 · 피해 면제 · 무력화 = 받는 데미지 × (1 − 남은 값), 회피 · 공격 무효화 = 명중 확률 × (1 − 남은 값), 둔화 = 공격 속도 × (1 − 남은 값). 남은 값 = 적 값 − 내 감소 (0 ~ 100%). 그래서 여섯 개 모두 1%p 의 값 = 1 ÷ (1 − 남은 값) 이에요.</li>
-      <li>적 값 = 난이도 기본 + 랜덤 특성 (회피 · 무효화 칸마다 +30, 나머지 +15). 공격 무효화는 몬스터 자체 무효화(몬스터마다 0 ~ 115%)도 더해요.</li>
+      <li>남은 값 = 적 값 − 내 감소 (0 ~ 100%). 약화 · 피해 면제 · 무력화 = 데미지 × (1 − 남은 값), 회피 · 공격 무효화 · 반사 = 명중 확률 × (1 − 남은 값), 둔화 = 공격 속도 × (1 − 남은 값). 반사는 반사된 일반 공격 뒤 경직(1.5초 × (1 − 피격 지속 감소 효과) + 0.25초, 위 '반사 경직')까지 넣어서 같은 %p 라도 회피보다 값이 커요.</li>
+      <li>흡수 = 걸린 공격만큼 적이 회복해서 데미지 × (1 − 2 × 남은 값). 리더는 4500층까지 확률이 절반 (위 '리더 기준').</li>
+      <li>저항 = 데미지 × (1 + 저항력 감소 − (1 − 저항력 무시) × 적 저항). 꺾이는 곳 없이 저감이 클수록 1%p 의 값이 조금씩 줄어요.</li>
+      <li>공포 = 걸린 공격은 취소되고 공격 쿨다운 × 3 + 0.08초 동안 못 때려서 공격 시간이 늘어나요 (위 '공격 간격'에 따라 달라요). 봉인 = 몬스터가 나올 때 걸리면 일반 3.33초 · 보스 6.66초 못 때림 (등장 간격 1.3초 기준).</li>
+      <li>부활 = 부활 확률이 부활할 때마다 절반이 되고 그때마다 내 부활 감소를 빼요 → 체력 50% × 부활 횟수만큼 더 깎아야 해요. 방어막 = 최대 체력 × 남은 값 (상한 없음)만큼 더 깎아야 해요 (매초 다시 차는 몫은 DPS 에 따라 달라서 뺌). 최대 체력 감소는 75% 까지. 체력 종류는 '깎을 체력이 줄어든 만큼 = 같은 효과의 DPS' 로 바꿨어요.</li>
+      <li>적 값 = 난이도 기본 + 랜덤 특성 (저항 · 회피 · 무효화 · 부활 · 방어막 칸마다 +30, 나머지 +15). 공격 무효화 · 저항은 몬스터 자체 값(몬스터마다 다름)도 더해요.</li>
       <li>평균은 몬스터 마릿수 평균이에요. DPS 비율이라 리더 한 방에 잡는 덱은 DPS 가 올라도 처치 시간이 그대로일 수 있어요 (여러 방에 잡는 구간에서 그대로 들어가요).</li>
       <li>④ 비교는 디버프마다 따로 평균을 내서 곱해요 (특성끼리 거의 따로 붙어서 차이가 작아요).</li>
-      <li>저항 · 방어막 · 부활 · 반사 · 공포 · 흡수 · 봉인은 식이 달라서 여기엔 없어요 — 덱 시뮬레이터의 문턱 지도로 보세요.</li>
+      <li>체력 종류(부활 · 방어막 · 최대/초기 체력)는 리더 한 방에 잡는 덱이면 '한 방 문턱을 넘느냐'가 더 중요해서 이 평균과 다를 수 있어요 — 덱 시뮬레이터의 한 방 표로 같이 보세요.</li>
     </ul>
   </section>
 </div>
 
 <script>
-const DB = {"diffs":[{"name":"헬난","from":501,"to":1000,"tier":"헬","add":{"weak":0,"immune":0,"disable":0,"eva":35,"null":50,"slow":0},"boss":{"weak":0,"immune":0,"disable":0,"eva":50,"null":50,"slow":0}},{"name":"미난","from":1001,"to":1500,"tier":"미난","add":{"weak":0,"immune":0,"disable":0,"eva":50,"null":75,"slow":0},"boss":{"weak":0,"immune":0,"disable":0,"eva":50,"null":75,"slow":0}},{"name":"뿔난","from":1501,"to":2000,"tier":"뿔난","add":{"weak":0,"immune":0,"disable":0,"eva":65,"null":100,"slow":0},"boss":{"weak":0,"immune":0,"disable":0,"eva":80,"null":100,"slow":0}},{"name":"보이드","from":2001,"to":2500,"tier":"보이드","add":{"weak":20,"immune":0,"disable":0,"eva":80,"null":130,"slow":20},"boss":{"weak":30,"immune":0,"disable":0,"eva":95,"null":130,"slow":30}},{"name":"아카식","from":2501,"to":3000,"tier":"아카식","add":{"weak":30,"immune":0,"disable":0,"eva":90,"null":160,"slow":30},"boss":{"weak":40,"immune":0,"disable":0,"eva":105,"null":160,"slow":40}},{"name":"솔","from":3001,"to":3500,"tier":"솔","add":{"weak":70,"immune":60,"disable":0,"eva":115,"null":180,"slow":70},"boss":{"weak":80,"immune":70,"disable":0,"eva":130,"null":180,"slow":80}},{"name":"어비스 1","from":3501,"to":4000,"tier":"어비스","add":{"weak":120,"immune":85,"disable":65,"eva":140,"null":200,"slow":95},"boss":{"weak":130,"immune":95,"disable":65,"eva":150,"null":200,"slow":105}},{"name":"어비스 2","from":4001,"to":4500,"tier":"어비스","add":{"weak":130,"immune":95,"disable":75,"eva":150,"null":210,"slow":105},"boss":{"weak":140,"immune":105,"disable":75,"eva":160,"null":210,"slow":115}},{"name":"망각 1","from":4501,"to":5000,"tier":"어비스","add":{"weak":150,"immune":115,"disable":95,"eva":165,"null":225,"slow":120},"boss":{"weak":160,"immune":125,"disable":95,"eva":175,"null":225,"slow":130}},{"name":"망각 2","from":5001,"to":5500,"tier":"어비스","add":{"weak":160,"immune":125,"disable":105,"eva":175,"null":235,"slow":130},"boss":{"weak":170,"immune":135,"disable":105,"eva":185,"null":235,"slow":140}}],"tiers":{"헬":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.916667,0.083333],"null":[0.916667,0.083333],"slow":[1]},"미난":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.697436,0.289744,0.012821],"null":[0.842308,0.157692],"slow":[1]},"뿔난":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.588611,0.376723,0.034665],"null":[0.776973,0.223027],"slow":[1]},"보이드":{"weak":[0.581839,0.376844,0.041317],"immune":[1],"disable":[1],"eva":[0.581839,0.376844,0.041317],"null":[0.770261,0.229739],"slow":[0.581839,0.376844,0.041317]},"아카식":{"weak":[0.577884,0.376699,0.045417],"immune":[1],"disable":[1],"eva":[0.577884,0.376699,0.045417],"null":[0.766234,0.233766],"slow":[0.577884,0.376699,0.045417]},"솔":{"weak":[0.575281,0.376528,0.048191],"immune":[0.575281,0.376528,0.048191],"disable":[1],"eva":[0.575281,0.376528,0.048191],"null":[0.763545,0.236455],"slow":[0.575281,0.376528,0.048191]},"어비스":{"weak":[0.541311,0.39886,0.059829],"immune":[0.541311,0.39886,0.059829],"disable":[0.541311,0.39886,0.059829],"eva":[0.541311,0.39886,0.059829],"null":[0.740741,0.259259],"slow":[0.541311,0.39886,0.059829]}},"tv":{"weak":15,"immune":15,"disable":15,"eva":30,"null":30,"slow":15},"monNull":[[0,0.827195],[10,0.002558],[15,0.004263],[20,0.011253],[25,0.016624],[30,0.018627],[35,0.010699],[40,0.011083],[45,0.009378],[50,0.033973],[55,0.001705],[60,0.012234],[65,0.006095],[70,0.008269],[80,0.005925],[90,0.003836],[100,0.008184],[105,0.001705],[110,0.002302],[115,0.004092]],"bossNull":[[0,0.715596],[25,0.018349],[30,0.009174],[35,0.018349],[40,0.018349],[45,0.027523],[50,0.110092],[55,0.018349],[60,0.055046],[90,0.009174]]};
+const DB = {"diffs":[{"name":"헬난","from":501,"to":1000,"tier":"헬","add":{"weak":0,"immune":0,"disable":0,"eva":35,"null":50,"slow":0,"reflect":0,"abs":0,"fear":0,"seal":0,"revive":0,"shield":0,"phys":20,"mag":20,"click":40},"boss":{"weak":0,"immune":0,"disable":0,"eva":50,"null":50,"slow":0,"reflect":0,"abs":0,"fear":0,"seal":0,"revive":0,"shield":0,"phys":20,"mag":20,"click":40}},{"name":"미난","from":1001,"to":1500,"tier":"미난","add":{"weak":0,"immune":0,"disable":0,"eva":50,"null":75,"slow":0,"reflect":0,"abs":0,"fear":30,"seal":0,"revive":0,"shield":0,"phys":40,"mag":40,"click":55},"boss":{"weak":0,"immune":0,"disable":0,"eva":50,"null":75,"slow":0,"reflect":0,"abs":0,"fear":30,"seal":0,"revive":0,"shield":0,"phys":40,"mag":40,"click":55}},{"name":"뿔난","from":1501,"to":2000,"tier":"뿔난","add":{"weak":0,"immune":0,"disable":0,"eva":65,"null":100,"slow":0,"reflect":0,"abs":20,"fear":40,"seal":0,"revive":0,"shield":0,"phys":60,"mag":60,"click":70},"boss":{"weak":0,"immune":0,"disable":0,"eva":80,"null":100,"slow":0,"reflect":0,"abs":30,"fear":50,"seal":0,"revive":0,"shield":0,"phys":60,"mag":60,"click":70}},{"name":"보이드","from":2001,"to":2500,"tier":"보이드","add":{"weak":20,"immune":0,"disable":0,"eva":80,"null":130,"slow":20,"reflect":0,"abs":30,"fear":50,"seal":0,"revive":0,"shield":0,"phys":80,"mag":80,"click":80},"boss":{"weak":30,"immune":0,"disable":0,"eva":95,"null":130,"slow":30,"reflect":0,"abs":40,"fear":60,"seal":0,"revive":0,"shield":0,"phys":80,"mag":80,"click":80}},{"name":"아카식","from":2501,"to":3000,"tier":"아카식","add":{"weak":30,"immune":0,"disable":0,"eva":90,"null":160,"slow":30,"reflect":0,"abs":40,"fear":60,"seal":0,"revive":30,"shield":30,"phys":90,"mag":90,"click":90},"boss":{"weak":40,"immune":0,"disable":0,"eva":105,"null":160,"slow":40,"reflect":0,"abs":50,"fear":70,"seal":0,"revive":30,"shield":30,"phys":90,"mag":90,"click":90}},{"name":"솔","from":3001,"to":3500,"tier":"솔","add":{"weak":70,"immune":60,"disable":0,"eva":115,"null":180,"slow":70,"reflect":40,"abs":75,"fear":95,"seal":0,"revive":60,"shield":70,"phys":100,"mag":100,"click":100},"boss":{"weak":80,"immune":70,"disable":0,"eva":130,"null":180,"slow":80,"reflect":50,"abs":85,"fear":105,"seal":0,"revive":70,"shield":80,"phys":100,"mag":100,"click":100}},{"name":"어비스 1","from":3501,"to":4000,"tier":"어비스","add":{"weak":120,"immune":85,"disable":65,"eva":140,"null":200,"slow":95,"reflect":55,"abs":90,"fear":110,"seal":40,"revive":75,"shield":85,"phys":100,"mag":100,"click":120},"boss":{"weak":130,"immune":95,"disable":65,"eva":150,"null":200,"slow":105,"reflect":65,"abs":100,"fear":120,"seal":40,"revive":85,"shield":95,"phys":100,"mag":100,"click":120}},{"name":"어비스 2","from":4001,"to":4500,"tier":"어비스","add":{"weak":130,"immune":95,"disable":75,"eva":150,"null":210,"slow":105,"reflect":65,"abs":100,"fear":120,"seal":50,"revive":85,"shield":95,"phys":110,"mag":110,"click":130},"boss":{"weak":140,"immune":105,"disable":75,"eva":160,"null":210,"slow":115,"reflect":75,"abs":110,"fear":130,"seal":50,"revive":95,"shield":105,"phys":110,"mag":110,"click":130}},{"name":"망각 1","from":4501,"to":5000,"tier":"어비스","add":{"weak":150,"immune":115,"disable":95,"eva":165,"null":225,"slow":120,"reflect":80,"abs":115,"fear":135,"seal":65,"revive":100,"shield":110,"phys":120,"mag":120,"click":140},"boss":{"weak":160,"immune":125,"disable":95,"eva":175,"null":225,"slow":130,"reflect":90,"abs":125,"fear":145,"seal":65,"revive":110,"shield":120,"phys":120,"mag":120,"click":140}},{"name":"망각 2","from":5001,"to":5500,"tier":"어비스","add":{"weak":160,"immune":125,"disable":105,"eva":175,"null":235,"slow":130,"reflect":90,"abs":125,"fear":145,"seal":75,"revive":110,"shield":120,"phys":130,"mag":130,"click":150},"boss":{"weak":170,"immune":135,"disable":105,"eva":185,"null":235,"slow":140,"reflect":100,"abs":135,"fear":155,"seal":75,"revive":120,"shield":130,"phys":130,"mag":130,"click":150}}],"tiers":{"헬":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.916667,0.083333],"null":[0.916667,0.083333],"slow":[1],"reflect":[1],"abs":[1],"fear":[0.916667,0.083333],"seal":[1],"revive":[1],"shield":[1],"phys":[0.916667,0.083333],"mag":[0.916667,0.083333],"click":[0.916667,0.083333]},"미난":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.697436,0.289744,0.012821],"null":[0.842308,0.157692],"slow":[1],"reflect":[1],"abs":[1],"fear":[0.842308,0.157692],"seal":[1],"revive":[1],"shield":[1],"phys":[0.842308,0.157692],"mag":[0.842308,0.157692],"click":[0.842308,0.157692]},"뿔난":{"weak":[1],"immune":[1],"disable":[1],"eva":[0.588611,0.376723,0.034665],"null":[0.776973,0.223027],"slow":[1],"reflect":[1],"abs":[0.776973,0.223027],"fear":[0.776973,0.223027],"seal":[1],"revive":[1],"shield":[1],"phys":[0.776973,0.223027],"mag":[0.776973,0.223027],"click":[0.776973,0.223027]},"보이드":{"weak":[0.581839,0.376844,0.041317],"immune":[1],"disable":[1],"eva":[0.581839,0.376844,0.041317],"null":[0.770261,0.229739],"slow":[0.581839,0.376844,0.041317],"reflect":[1],"abs":[0.770261,0.229739],"fear":[0.770261,0.229739],"seal":[1],"revive":[1],"shield":[1],"phys":[0.770261,0.229739],"mag":[0.770261,0.229739],"click":[0.770261,0.229739]},"아카식":{"weak":[0.577884,0.376699,0.045417],"immune":[1],"disable":[1],"eva":[0.577884,0.376699,0.045417],"null":[0.766234,0.233766],"slow":[0.577884,0.376699,0.045417],"reflect":[1],"abs":[0.766234,0.233766],"fear":[0.766234,0.233766],"seal":[1],"revive":[0.577884,0.376699,0.045417],"shield":[0.577884,0.376699,0.045417],"phys":[0.766234,0.233766],"mag":[0.766234,0.233766],"click":[0.766234,0.233766]},"솔":{"weak":[0.575281,0.376528,0.048191],"immune":[0.575281,0.376528,0.048191],"disable":[1],"eva":[0.575281,0.376528,0.048191],"null":[0.763545,0.236455],"slow":[0.575281,0.376528,0.048191],"reflect":[0.575281,0.376528,0.048191],"abs":[0.763545,0.236455],"fear":[0.763545,0.236455],"seal":[1],"revive":[0.575281,0.376528,0.048191],"shield":[0.575281,0.376528,0.048191],"phys":[0.763545,0.236455],"mag":[0.763545,0.236455],"click":[0.763545,0.236455]},"어비스":{"weak":[0.541311,0.39886,0.059829],"immune":[0.541311,0.39886,0.059829],"disable":[0.541311,0.39886,0.059829],"eva":[0.541311,0.39886,0.059829],"null":[0.740741,0.259259],"slow":[0.541311,0.39886,0.059829],"reflect":[0.541311,0.39886,0.059829],"abs":[0.740741,0.259259],"fear":[0.740741,0.259259],"seal":[0.541311,0.39886,0.059829],"revive":[0.541311,0.39886,0.059829],"shield":[0.541311,0.39886,0.059829],"phys":[0.740741,0.259259],"mag":[0.740741,0.259259],"click":[0.740741,0.259259]}},"tv":{"weak":15,"immune":15,"disable":15,"eva":30,"null":30,"slow":15,"reflect":15,"abs":15,"fear":15,"seal":15,"revive":30,"shield":30,"phys":30,"mag":30,"click":30},"monNull":[[0,0.827195],[10,0.002558],[15,0.004263],[20,0.011253],[25,0.016624],[30,0.018627],[35,0.010699],[40,0.011083],[45,0.009378],[50,0.033973],[55,0.001705],[60,0.012234],[65,0.006095],[70,0.008269],[80,0.005925],[90,0.003836],[100,0.008184],[105,0.001705],[110,0.002302],[115,0.004092]],"bossNull":[[0,0.715596],[25,0.018349],[30,0.009174],[35,0.018349],[40,0.018349],[45,0.027523],[50,0.110092],[55,0.018349],[60,0.055046],[90,0.009174]],"monRes":{"phys":[[-30.0,0.002984],[-25.0,0.004177],[-20.0,0.0263],[-15.0,0.000853],[-10.0,0.01023],[0.0,0.703282],[10.0,0.017562],[20.0,0.026087],[25.0,0.011083],[30.0,0.020418],[40.0,0.00341],[50.0,0.033248],[60.0,0.008312],[65.0,0.008483],[70.0,0.008525],[75.0,0.032907],[80.0,0.051407],[85.0,0.000853],[90.0,0.001705],[100.0,0.028176]],"mag":[[-100.0,0.013725],[-50.0,0.011083],[-40.0,0.001876],[-30.0,0.005115],[-25.0,0.005712],[-20.0,0.02971],[-10.0,0.013214],[0.0,0.719224],[10.0,0.007843],[20.0,0.037894],[25.0,0.01023],[30.0,0.020588],[40.0,0.005115],[50.0,0.026215],[60.0,0.005925],[65.0,0.000853],[70.0,0.010401],[75.0,0.021228],[80.0,0.018585],[85.0,0.000853],[90.0,0.001705],[100.0,0.032907]],"click":[[-150.0,0.000853],[-100.0,0.002131],[-40.0,0.000853],[-30.0,0.002984],[-20.0,0.025021],[-10.0,0.01023],[0.0,0.743009],[5.0,0.002131],[10.0,0.008525],[20.0,0.034015],[25.0,0.010401],[30.0,0.005627],[40.0,0.007033],[45.0,0.005925],[50.0,0.053964],[60.0,0.011679],[65.0,0.004945],[70.0,0.005115],[75.0,0.01509],[80.0,0.005712],[100.0,0.044757]]},"bossRes":{"phys":[[-25.0,0.009174],[-20.0,0.027523],[-10.0,0.018349],[0.0,0.623853],[10.0,0.027523],[20.0,0.055046],[30.0,0.036697],[35.0,0.018349],[40.0,0.018349],[50.0,0.018349],[60.0,0.009174],[65.0,0.009174],[70.0,0.018349],[75.0,0.100917],[80.0,0.009174]],"mag":[[-100.0,0.045872],[-70.0,0.009174],[-60.0,0.009174],[-25.0,0.009174],[-20.0,0.027523],[-10.0,0.018349],[0.0,0.605505],[10.0,0.009174],[20.0,0.018349],[25.0,0.018349],[30.0,0.036697],[35.0,0.027523],[40.0,0.027523],[45.0,0.009174],[50.0,0.036697],[60.0,0.009174],[75.0,0.073394],[80.0,0.009174]],"click":[[-20.0,0.018349],[-10.0,0.009174],[0.0,0.697248],[15.0,0.009174],[20.0,0.018349],[25.0,0.018349],[30.0,0.055046],[35.0,0.027523],[40.0,0.027523],[45.0,0.009174],[50.0,0.06422],[65.0,0.018349],[75.0,0.018349],[80.0,0.009174]]}};
+// [키, 이름, 종류, 내 값 이름] — 종류: 데미지(1타) · 명중 · 속도(공격 시간) · 체력(깎아야 할 체력 → 같은 효과의 DPS 로)
+//   2026-12-15 (사용자 '모든 디버프 다 넣어줘'): 흡수·물리/마법/클릭 저항·반사·공포·봉인·부활·방어막·최대 체력·초기 체력 감소 더함
 const KEYS = [
-  ['weak', '약화'], ['immune', '피해 면제'], ['disable', '무력화'],
-  ['eva', '회피'], ['null', '공격 무효화'], ['slow', '둔화'],
+  ['weak', '약화', '데미지'], ['immune', '피해 면제', '데미지'], ['disable', '무력화', '데미지'], ['abs', '흡수', '데미지'],
+  ['phys', '물리 저항', '데미지', '물리 저항력 감소'], ['mag', '마법 저항', '데미지', '마법 저항력 감소'], ['click', '클릭 저항', '데미지', '클릭 저항력 감소'],
+  ['eva', '회피', '명중'], ['null', '공격 무효화', '명중'], ['reflect', '반사', '명중'],
+  ['slow', '둔화', '속도'], ['fear', '공포', '속도', '공포 극복'], ['seal', '봉인', '속도', '봉인 무효화'],
+  ['revive', '부활', '체력'], ['shield', '방어막', '체력'], ['hpCut', '최대 체력 감소', '체력'], ['initCut', '초기 체력 감소', '체력'],
 ];
+const GROUPS = [['데미지', '1타 데미지'], ['명중', '맞는 공격'], ['속도', '공격 시간'], ['체력', '깎아야 할 체력']];
+const SELF = new Set(['hpCut', 'initCut']);          // 적 값 없음 (내 값만)
+const RES = new Set(['phys', 'mag', 'click']);
 const LS = 'bbule_debuff_calc_v1';
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
 const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), d);
-let S = { df: null, boss: 0, my: {}, dlt: {}, d0: '', d1: '' };
+let S = { df: null, boss: 0, my: {}, dlt: {}, d0: '', d1: '', T: '', stiff: '', ign: '', lead: true };
 try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
 const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? null : +v);
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
+// 계산 조건 (공포·반사 공격 간격 · 반사 경직 · 저항력 무시 · 리더면 4500층까지 공포·흡수 절반 · 보스면 봉인 6.66초)
+function ctxOf(dd, boss) {
+  const T = num(S.T) > 0 ? num(S.T) : 0.3;
+  const stiff = num(S.stiff) >= 0.25 ? num(S.stiff) : 1.75;
+  return { T, stiff, ign: Math.min(100, Math.max(0, num(S.ign) || 0)), half: !!S.lead && dd.to <= 4500, boss };
+}
+// 부활 횟수 기대값 (게임 Rebirth: 부활 확률이 매번 절반 → 그때마다 내 부활 감소를 뺌, 엔진 reviveExpect)
+function reviveCount(base, cut) {
+  let n = 0;
+  for (let k = 0, chain = 1; k < 30; k++) { chain *= clamp01(base / Math.pow(2, k) - cut); if (chain < 1e-9) break; n += chain; }
+  return n;
+}
+// 적 값 E · 내 값 x → 데미지(속도·체력은 같은 효과의 DPS) 배율. 클수록 좋음 (엔진 enemyEnvironment · calcMerc 와 같은 식)
+function fac(k, E, x, c) {
+  const g = clamp01((E - x) / 100);
+  switch (k) {
+    case 'abs': return 1 - 2 * g * (c.half ? 0.5 : 1);                                    // 흡수된 공격은 그만큼 회복 → 1 − 2 × 확률
+    case 'fear': { const p = Math.min(0.999, g * (c.half ? 0.5 : 1));                       // 걸린 공격 취소 + 쿨다운 × 3 경직 + 0.08초
+      return c.T / (c.T + p / (1 - p) * (3 * c.T + 0.08)); }
+    case 'reflect': return (1 - g) / (1 + g * c.stiff / c.T);                            // 반사된 일반 공격은 데미지 없음 + 경직 (다음 공격이 늦어짐)
+    case 'seal': { const sec = c.boss ? 6.66 : 3.33, q = g * sec; return 1 - q / (q + 1.3); }   // 봉인 시간 ÷ (봉인 시간 + 등장 간격 1.3초)
+    case 'phys': case 'mag': case 'click': return 1 + x / 100 - Math.max(0, 1 - c.ign / 100) * E / 100;   // 1 + 저감 − (1 − 무시) × 저항
+    case 'revive': return 1 / (1 + 0.5 * reviveCount(E / 100, x / 100));                   // 부활 체력 50% × 부활 횟수
+    case 'shield': return 1 / (1 + Math.max(0, E - x) / 100);                               // 방어막 = 최대 체력 × 남은 값 (상한 없음, 넘친 만큼만 체력)
+    case 'hpCut': return 1 / (1 - Math.min(75, Math.max(0, x)) / 100);                     // 최대 체력 × (1 − 감소), 75% 까지
+    case 'initCut': return 1 / (1 - Math.min(99.9, Math.max(0, x)) / 100);                 // 시작 체력 × (1 − 감소)
+    default: return 1 - g;                                                                    // 약화·면제·무력화·회피·무효화·둔화
+  }
+}
 // 적 값 분포: [[값, 확률], …]
 function enemyDist(dd, key, boss) {
+  if (SELF.has(key)) return [[0, 1]];
   const base = +((boss ? dd.boss : dd.add)[key] || 0);
   const tv = DB.tv[key] || 15;
   const st = (DB.tiers[dd.tier] || {})[key] || [1];
   let own = [[0, 1]];
   if (key === 'null') own = boss ? DB.bossNull : DB.monNull;
+  else if (RES.has(key)) own = ((boss ? DB.bossRes : DB.monRes) || {})[key] || [[0, 1]];
   const m = new Map();
   st.forEach((p, k) => { if (!(p > 0)) return; own.forEach(([v, q]) => { const x = base + k * tv + v; m.set(x, (m.get(x) || 0) + p * q); }); });
   return [...m.entries()].sort((a, b) => a[0] - b[0]);
 }
-// 내 값 x → 몬스터마다 남은 값 g = clamp(E − x, 0, 100) / 100 → 데미지 배율 1 − g
-const mul = (E, x) => 1 - Math.min(1, Math.max(0, (E - x) / 100));
 // 내 값 x 에서 d%p 올렸을 때 평균 데미지 비율 (1 = 그대로). 데미지 0 인 몬스터는 0.01 로 봄
-function avgRatio(dist, x, d) {
+function avgRatio(k, dist, x, d, c) {
   let s = 0;
-  for (const [E, p] of dist) s += p * (Math.max(0.01, mul(E, x + d)) / Math.max(0.01, mul(E, x)));
+  for (const [E, p] of dist) s += p * (Math.max(0.01, fac(k, E, x + d, c)) / Math.max(0.01, fac(k, E, x, c)));
   return s;
 }
-const val1 = (dist, x) => (avgRatio(dist, x, 1) - 1) * 100;
+const val1 = (k, dist, x, c) => (avgRatio(k, dist, x, 1, c) - 1) * 100;
+// 평균 남은 값 (저항 = (1 − 무시) × 저항 − 저감, 음수면 약점처럼 더 들어감 · 최대/초기 체력은 없음)
+function leftOf(k, dist, x, c) {
+  if (SELF.has(k)) return null;
+  if (RES.has(k)) return dist.reduce((s, [E, p]) => s + p * (Math.max(0, 1 - c.ign / 100) * E - x), 0);
+  const cap = k === 'shield' || k === 'revive' ? Infinity : 100;
+  return dist.reduce((s, [E, p]) => s + p * Math.min(cap, Math.max(0, E - x)), 0);
+}
 
 function diffs() { return DB.diffs; }
 function curDiff() { return diffs().find((d) => d.name === S.df) || diffs().find((d) => d.from === 4501) || diffs()[diffs().length - 1]; }
@@ -192,16 +243,26 @@ function buildInputs() {
     b.classList.toggle('on', +b.dataset.b === +S.boss);
     b.onclick = () => { S.boss = +b.dataset.b; document.querySelectorAll('#bm button').forEach((x) => x.classList.toggle('on', x === b)); save(); render(); };
   });
-  $('inp').innerHTML = KEYS.map(([k, l]) => `<label>${l} <span><input class="pc" type="number" step="any" min="0" data-k="${k}" value="${S.my[k] != null ? S.my[k] : ''}" placeholder="0">%</span></label>`).join('');
+  const grouped = (cell) => GROUPS.map(([g, gl]) => `<div class="grp">${gl}</div>` + KEYS.filter((x) => x[2] === g).map(cell).join('')).join('');
+  $('inp').innerHTML = grouped(([k, l, , ml]) => `<label>${ml || l} <span><input class="pc" type="number" step="any" min="0" data-k="${k}" value="${S.my[k] != null ? S.my[k] : ''}" placeholder="0">%</span></label>`);
+  $('opt').innerHTML = `<label title="공포·반사 계산에 쓰는 공격 간격 (스탯창 공격 쿨다운)">공격 간격 <span><input class="pc" type="number" step="any" min="0.05" id="tT" value="${S.T != null ? S.T : ''}" placeholder="0.3">초</span></label>`
+    + `<label title="반사된 공격 뒤 경직 = 1.5초 × (1 − 피격 지속 감소 효과) + 0.25초, 최소 0.25초">반사 경직 <span><input class="pc" type="number" step="any" min="0.25" id="tStiff" value="${S.stiff != null ? S.stiff : ''}" placeholder="1.75">초</span></label>`
+    + `<label>저항력 무시 <span><input class="pc" type="number" step="any" min="0" id="tIgn" value="${S.ign != null ? S.ign : ''}" placeholder="0">%</span></label>`
+    + `<label><input type="checkbox" id="tLead" ${S.lead ? 'checked' : ''}> 리더 기준 (4500층까지 공포·흡수 확률 절반)</label>`;
+  $('tT').oninput = () => { S.T = $('tT').value; save(); render(); };
+  $('tStiff').oninput = () => { S.stiff = $('tStiff').value; save(); render(); };
+  $('tIgn').oninput = () => { S.ign = $('tIgn').value; save(); render(); };
+  $('tLead').onchange = () => { S.lead = $('tLead').checked; save(); render(); };
   $('inp').querySelectorAll('input').forEach((el) => { el.oninput = () => { S.my[el.dataset.k] = el.value; save(); render(); }; });
-  $('cmpInp').innerHTML = KEYS.map(([k, l]) => `<label>${l} <span><input class="dl" type="number" step="any" data-k="${k}" value="${S.dlt[k] != null ? S.dlt[k] : ''}" placeholder="0">%p</span></label>`).join('');
+  $('cmpInp').innerHTML = grouped(([k, l, , ml]) => `<label>${ml || l} <span><input class="dl" type="number" step="any" data-k="${k}" value="${S.dlt[k] != null ? S.dlt[k] : ''}" placeholder="0">%p</span></label>`);
   $('cmpInp').querySelectorAll('input').forEach((el) => { el.oninput = () => { S.dlt[el.dataset.k] = el.value; save(); renderCmp(); }; });
   ['d0', 'd1'].forEach((id) => { $(id).value = S[id] || ''; $(id).oninput = () => { S[id] = $(id).value; save(); renderCmp(); }; });
 }
 
 function levelText(dd, key, boss) {
   const base = +((boss ? dd.boss : dd.add)[key] || 0), tv = DB.tv[key] || 15;
-  if (key === 'null') return `${fmt(base, 0)} + 몬스터 자체 + 특성 ${tv}`;
+  if (SELF.has(key)) return '<span class="muted">내 값만</span>';
+  if (key === 'null' || RES.has(key)) return `${fmt(base, 0)} + 몬스터 자체 + 특성 ${tv}`;
   const st = (DB.tiers[dd.tier] || {})[key] || [1];
   return st.map((p, k) => `${fmt(base + k * tv, 0)}`).join(' / ');
 }
@@ -214,28 +275,35 @@ function nextStep(dist, x) {
   return null;
 }
 
+function stepText(r) {
+  if (RES.has(r.k)) return '<span class="muted">꺾임 없음 — 저감이 클수록 1%p 의 값이 조금씩 줄어요</span>';
+  if (r.k === 'hpCut') return r.x >= 75 ? '<span class="pos">75% 가 끝 (더 올려도 0)</span>' : `<span class="muted">꺾임 없음 — 75% 까지 (${fmt(75 - r.x)}%p 남음)</span>`;
+  if (r.k === 'initCut') return '<span class="muted">꺾임 없음 — 올릴수록 1%p 의 값이 커져요</span>';
+  return r.nx ? `+${fmt(r.nx.E - r.x)}%p → 몬스터 ${fmt(r.nx.q * 100, 0)}% 더 덮음` : '<span class="pos">모두 덮음 (더 올려도 0)</span>';
+}
+
 function render() {
-  const dd = curDiff(), boss = +S.boss === 1;
+  const dd = curDiff(), boss = +S.boss === 1, c = ctxOf(dd, boss);
   const rows = [];
-  KEYS.forEach(([k, l]) => {
+  KEYS.forEach(([k, l, grp]) => {
     const x = num(S.my[k]);
     const dist = enemyDist(dd, k, boss);
-    const v = x == null ? null : val1(dist, x);
-    const nx = x == null ? null : nextStep(dist, x);
-    const left = x == null ? null : dist.reduce((s, [E, p]) => s + p * Math.min(100, Math.max(0, E - x)), 0);
-    rows.push({ k, l, x, dist, v, nx, left });
+    const v = x == null ? null : val1(k, dist, x, c);
+    const nx = x == null || SELF.has(k) || RES.has(k) ? null : nextStep(dist, x);
+    const left = x == null ? null : leftOf(k, dist, x, c);
+    rows.push({ k, l, grp, x, dist, v, nx, left });
   });
   const ranked = rows.filter((r) => r.v != null).sort((a, b) => b.v - a.v);
   const rk = new Map(ranked.map((r, i) => [r.k, i + 1]));
-  let h = '<div class="tbl-wrap"><table><thead><tr><th>순위</th><th>디버프</th><th class="r">내 값</th><th class="r">적 값 (기본 / 1칸 / 2칸)</th><th class="r">평균 남은 값</th><th class="r">1%p 의 값</th><th>다음 꺾임</th></tr></thead><tbody>';
+  let h = '<div class="tbl-wrap"><table><thead><tr><th>순위</th><th>디버프</th><th>종류</th><th class="r">내 값</th><th class="r">적 값 (기본 / 1칸 / 2칸)</th><th class="r">평균 남은 값</th><th class="r">1%p 의 값</th><th>다음 꺾임</th></tr></thead><tbody>';
   rows.slice().sort((a, b) => (rk.get(a.k) || 99) - (rk.get(b.k) || 99)).forEach((r) => {
     const n = rk.get(r.k);
-    h += `<tr><td>${n ? `<span class="rank${n === 1 ? ' top' : ''}">${n}</span>` : ''}</td><td>${r.l}</td>`
+    h += `<tr><td>${n ? `<span class="rank${n === 1 ? ' top' : ''}">${n}</span>` : ''}</td><td>${r.l}</td><td class="muted">${r.grp}</td>`
       + `<td class="r">${r.x == null ? '<span class="muted">–</span>' : fmt(r.x)}</td>`
       + `<td class="r">${levelText(dd, r.k, boss)}</td>`
-      + `<td class="r">${r.left == null ? '–' : fmt(r.left) + '%'}</td>`
+      + `<td class="r">${r.left == null ? '<span class="muted">–</span>' : fmt(r.left) + '%'}</td>`
       + `<td class="r">${r.v == null ? '–' : `<b>DPS ${sgn(r.v)}%</b>`}</td>`
-      + `<td class="w">${r.x == null ? '' : r.nx ? `+${fmt(r.nx.E - r.x)}%p → 몬스터 ${fmt(r.nx.q * 100, 0)}% 더 덮음` : '<span class="pos">모두 덮음 (더 올려도 0)</span>'}</td></tr>`;
+      + `<td class="w">${r.x == null ? '' : stepText(r)}</td></tr>`;
   });
   h += '</tbody></table></div>';
   if (ranked.length >= 2) {
@@ -243,11 +311,11 @@ function render() {
     h += `<div class="sum">지금은 <b>${a.l}</b> 1%p 가 가장 값어치가 커요 (DPS ${sgn(a.v)}%). ${b.v > 0 ? `${b.l} 1%p 의 ${fmt(a.v / b.v)}배.` : `${b.l}은 이미 다 덮어서 더 올려도 효과가 없어요.`}</div>`;
   } else if (!ranked.length) h += '<p class="note">① 에 내 값을 넣으면 순위가 나와요.</p>';
   $('rankOut').innerHTML = h;
-  drawCharts(rows, dd, boss);
+  drawCharts(rows, dd, boss, c);
   renderCmp();
 }
 
-function drawCharts(rows, dd, boss) {
+function drawCharts(rows, dd, boss, c) {
   const W = 360, H = 170, L = 34, R = 10, T = 10, B = 24;
   $('charts').innerHTML = rows.map((r) => `<div class="ch" data-k="${r.k}"><h3>${r.l} <small>${r.x == null ? '' : `내 값 ${fmt(r.x)} · 1%p = ${sgn(r.v)}%`}</small></h3><div class="tip"></div></div>`).join('');
   rows.forEach((r) => {
@@ -257,10 +325,15 @@ function drawCharts(rows, dd, boss) {
     // 왼쪽 끝 = 거의 모든 몬스터가 데미지 0 에 가까워지는 곳(남은 값 90%) 보다 오른쪽 — 그 아래는 값이 치솟기만 해서 그래프가 안 보임
     const maxS = Math.max(...r.dist.filter((p) => p[1] >= 0.01).map((p) => p[0]));
     let lo = Math.max(0, Math.min(minE, r.x != null ? r.x : minE) - 40, maxS - 90), hi = Math.max(maxE, r.x != null ? r.x : 0) + 10;
+    const base0 = +((boss ? dd.boss : dd.add)[r.k] || 0), rk0 = Math.max(0, 1 - c.ign / 100);
+    // 저항: 1 특성 몬스터가 거의 데미지 0 인 곳(배율 0.4 아래)은 값이 치솟기만 해서 뺌 → (기본 + 특성 30) × (1 − 무시) − 60 부터
+    if (RES.has(r.k)) { lo = Math.max(0, (base0 + (DB.tv[r.k] || 30)) * rk0 - 60); hi = Math.max(maxS * rk0, r.x != null ? r.x : 0) + 40; }
+    else if (r.k === 'abs') lo = Math.max(0, Math.min(minE, r.x != null ? r.x : minE) - 40, maxS - (c.half ? 90 : 48));   // 흡수: 남은 값 50% (리더 절반이면 100%) 에서 데미지 0
+    else if (SELF.has(r.k)) { lo = 0; hi = r.k === 'hpCut' ? 80 : Math.max(60, r.x != null ? Math.min(95, r.x + 20) : 0); }
     if (r.x != null && r.x < lo) lo = r.x - 5;
     lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10;
     const step = Math.max(0.1, (hi - lo) / 600);
-    const pts = []; for (let x = lo; x <= hi + 1e-9; x += step) pts.push([x, Math.min(val1(r.dist, x), 10)]);
+    const pts = []; for (let x = lo; x <= hi + 1e-9; x += step) pts.push([x, Math.min(val1(r.k, r.dist, x, c), 10)]);
     let yMax = Math.max(1, ...pts.map((p) => p[1])); yMax = yMax <= 2 ? Math.ceil(yMax * 4) / 4 : Math.ceil(yMax * 2) / 2;
     const X = (x) => L + (x - lo) / (hi - lo) * (W - L - R), Y = (y) => T + (1 - y / yMax) * (H - T - B);
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${r.l} 1%p 의 값 그래프">`;
@@ -270,10 +343,11 @@ function drawCharts(rows, dd, boss) {
     for (let x = Math.ceil(lo / xt) * xt; x <= hi; x += xt) s += `<text x="${X(x)}" y="${H - 8}" text-anchor="middle">${x}</text>`;
     // 적 값 점선 (무효화는 값이 많아서 기본 + 30 칸만 글자)
     const base = +((boss ? dd.boss : dd.add)[r.k] || 0), tv = DB.tv[r.k] || 15;
-    const marks = r.k === 'null' ? [base, base + tv] : [...new Set(Es)];
+    const rk = Math.max(0, 1 - c.ign / 100);   // 저항: 적 저항 × (1 − 무시) 만큼 저감하면 1 배
+    const marks = SELF.has(r.k) ? (r.k === 'hpCut' ? [75] : []) : RES.has(r.k) ? [base * rk, (base + tv) * rk] : r.k === 'null' ? [base, base + tv] : [...new Set(Es)];
     marks.forEach((E, i) => {
       if (E < lo || E > hi) return;
-      const lab = r.k === 'null' ? (i ? `+${tv}` : '기본') : (E === base ? '기본' : `+${Math.round((E - base) / tv)}칸`);
+      const lab = SELF.has(r.k) ? '끝' : r.k === 'null' || RES.has(r.k) ? (i ? `+${tv}` : '기본') : (E === base ? '기본' : `+${Math.round((E - base) / tv)}칸`);
       s += `<line x1="${X(E)}" x2="${X(E)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1" opacity=".6"/><text x="${X(E) + 2}" y="${T + 9}">${lab}</text>`;
     });
     const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
@@ -289,10 +363,10 @@ function drawCharts(rows, dd, boss) {
     const move = (ev) => {
       const rc = svg.getBoundingClientRect(), px = (ev.clientX - rc.left) / rc.width * W;
       if (px < L || px > W - R) { hide(); return; }
-      const x = Math.round((lo + (px - L) / (W - L - R) * (hi - lo)) * 10) / 10, v = val1(r.dist, x);
+      const x = Math.round((lo + (px - L) / (W - L - R) * (hi - lo)) * 10) / 10, v = val1(r.k, r.dist, x, c);
       hx.setAttribute('x1', X(x)); hx.setAttribute('x2', X(x)); hx.setAttribute('opacity', '.35');
-      const left = r.dist.reduce((a, [E, p]) => a + p * Math.min(100, Math.max(0, E - x)), 0);
-      tip.innerHTML = `내 값 <b>${fmt(x, 1)}</b> → 1%p = <b>DPS ${sgn(v)}%</b><br><span class="muted">평균 남은 값 ${fmt(left, 1)}%</span>`;
+      const left = leftOf(r.k, r.dist, x, c);
+      tip.innerHTML = `내 값 <b>${fmt(x, 1)}</b> → 1%p = <b>DPS ${sgn(v)}%</b>${left == null ? '' : `<br><span class="muted">평균 남은 값 ${fmt(left, 1)}%</span>`}`;
       tip.style.display = 'block';
       const bx = box.getBoundingClientRect(), tx = ev.clientX - bx.left;
       tip.style.left = Math.min(bx.width - tip.offsetWidth - 4, Math.max(4, tx + 10)) + 'px'; tip.style.top = '26px';
@@ -311,7 +385,7 @@ function renderCmp() {
     const d = num(S.dlt[k]); if (!d) return;
     any = true;
     const x = num(S.my[k]); if (x == null) { miss.push(l); return; }
-    const r = avgRatio(enemyDist(dd, k, boss), x, d);
+    const r = avgRatio(k, enemyDist(dd, k, boss), x, d, ctxOf(dd, boss));
     deb *= r; parts.push(`${l} ${sgn(d)}%p → 데미지 ${sgn((r - 1) * 100)}%`);
   });
   let h = '';
