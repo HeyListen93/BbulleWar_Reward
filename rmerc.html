@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="뿔레전쟁 클리커 랜덤 용병 데미지 계산기 — 랜덤 횟수가 늘면 랜용 데미지가 얼마나 오르나">
+<title>랜용 데미지 (랜덤 횟수)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #f3f1ec; --panel: #fbfaf7; --panel-2: #ece8df; --line: #d9d3c6; --fg: #23211c; --muted: #6b665a;
+  --accent: #9a5b1c; --accent-soft: #f1e2cf; --good: #2f7a4a; --good-soft: #dcefe2; --bad: #b23a2e; --bad-soft: #f5dcd8;
+  --f-display: "Black Han Sans", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17150f; --panel: #1f1c16; --panel-2: #29251d; --line: #3a352a; --fg: #ebe6da; --muted: #a39b88;
+    --accent: #d99a55; --accent-soft: #3b2c1b; --good: #5cc283; --good-soft: #1c3325; --bad: #ec7363; --bad-soft: #3d1f1b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17150f; --panel: #1f1c16; --panel-2: #29251d; --line: #3a352a; --fg: #ebe6da; --muted: #a39b88;
+  --accent: #d99a55; --accent-soft: #3b2c1b; --good: #5cc283; --good-soft: #1c3325; --bad: #ec7363; --bad-soft: #3d1f1b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+h1 { font: 26px/1.2 var(--f-display); margin: 0; letter-spacing: .5px; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+a { color: var(--accent); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+label { display: inline-flex; align-items: center; gap: 6px; }
+input, select { font: 15px var(--f-num); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+input.fl { width: 6.2em; } input.tm { width: 7.5em; } input.pc { width: 4.6em; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.muted { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+td.r, th.r { text-align: right; } td.r { font-family: var(--f-num); }
+.tbl-wrap { overflow-x: auto; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.sum { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 14px; }
+.btn { font: 600 14px var(--f-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.x { padding: 4px 9px; font-weight: 400; color: var(--muted); }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag { font-size: 12px; color: var(--muted); }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-top: 10px; }
+/* 획득 확률 증가 % 칸 — 눈에 띄게 따로 색칠 (사용자 2026-12-10) */
+#bonBox { margin-top: 12px; padding: 10px 12px; background: var(--accent-soft); border: 1px solid var(--accent); border-left-width: 4px; border-radius: 8px; }
+#bonBox > summary { margin-top: 0; color: var(--accent); font-weight: 700; }
+.next + .next { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+@media (max-width: 520px) {
+  h1 { font-size: 22px; }
+  input, select { font-size: 16px; }
+  th, td { padding: 6px 3px; }
+  table { font-size: 13px; }
+  .card { padding: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>랜용 데미지 (랜덤 횟수)</h1>
+    <nav style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px"><a href="./">← 재화 효율</a><a href="random.html">랜용 스킬 뽑기 →</a><a href="arti.html">아티팩트 획득 →</a><a href="debuff.html">디버프 효율 →</a></nav>
+  </header>
+
+  <section class="card">
+    <h2>① 내 랜용 6칸</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>칸</th><th>받음</th><th>등급</th><th class="r">지금 랜덤 횟수</th><th class="r">데미지</th><th class="r">클릭</th></tr></thead><tbody id="mercs"></tbody></table></div>
+    <p class="note">'받음' = 고용해서 버틀러가 바꿔 준 랜덤 횟수를 받는 랜용 (안 쓰는 칸은 끄세요). 랜덤 횟수 = 랜용 상세 화면의 랜덤 횟수. 데미지·클릭 = 랜덤 횟수로 받는 <b>고용 횟수 데미지 %</b> (랜용 상세 화면의 고용 데미지와 같은 값이에요).</p>
+  </section>
+
+  <section class="card">
+    <h2>② 랜덤 횟수가 늘어나는 속도</h2>
+    <div class="row">
+      <label><input class="fl" type="number" id="rf" min="1" max="5501"> ~ <input class="fl" type="number" id="rt" min="1" max="5501"> 층</label>
+      <label>한 판 시간 <input class="tm" type="text" id="rm" placeholder="52:59" inputmode="numeric"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label title="게임 모집 화면의 최대치 (기본 6 + 케일라 X · 노아 G · 실비아 H + 명예 훈장 연구)">모집 횟수 최대치 <input class="pc" type="number" min="0" step="1" id="rmax" placeholder="예: 49"></label>
+      <label>버틀러 교환 <select id="rmode"><option value="rnd">전부 랜덤 횟수</option><option value="half">반반</option></select></label>
+      <label>하루에 <input class="pc" type="number" min="0" max="24" step="0.5" id="rh"> 시간 돌림</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>그 밖에 하루 <input class="tm" type="number" min="0" step="1" id="rx" placeholder="0"> 회 <span class="muted">(코인 구매 등 — 받는 랜용이 나눠 받는다고 봄)</span></label>
+    </div>
+    <p class="note">구간·시간은 <a href="./">재화 효율 계산기</a> ①과 같은 값을 처음에 가져와요. 모집 횟수는 환생하면 최대치로 채워지고, 처음 깨는 보스 층마다 1개 · 1시간에 1개 늘어요. 버틀러는 약 1분마다 모인 모집 횟수 2개를 랜덤 횟수 1로 바꿔 <b>받는 랜용 중 한 명에게 무작위로</b> 줘요 — 여기선 평균(똑같이 나눠 받음)으로 계산해요.</p>
+    <div id="speed"></div>
+  </section>
+
+  <section class="card">
+    <h2>③ 데미지가 얼마나 오르나</h2>
+    <div id="out"></div>
+    <p class="note">게임 코드: 랜용은 랜덤 횟수 n 이 '고용 횟수 데미지'로 들어가요 — 일반 공격 <b>n × 0.04%</b> (5,000회 = +200%), 5,000회를 넘으면 그 위로는 1회당 <b>0.02%</b>. <b>H 등급은 줄지 않고 계속 1회당 0.04%</b>. 클릭은 n × 0.008% (5,000회 = +40%), 넘으면 1회당 0.004% (H 는 계속 0.008%). 이 %는 그 랜용의 <b>데미지 % 합</b>(모든 용병 데미지 · 각성 · 강림 등)에 더해지는 값이라, 1타가 실제로 몇 % 오르는지는 지금 데미지 % 합이 클수록 작아요.</p>
+  </section>
+</div>
+<script>
+const RW = {"boss":[5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180,185,190,195,200,205,210,215,220,225,230,235,240,245,250,255,260,265,270,275,280,285,290,295,300,305,310,315,320,325,330,335,340,345,350,355,360,365,370,375,380,385,390,395,400,405,410,415,420,425,430,435,439,440,442,444,446,448,450,452,455,458,460,464,467,470,475,480,485,488,490,492,495,500,505,510,515,520,525,530,535,540,545,550,555,560,565,570,575,580,585,590,595,600,605,610,615,620,625,630,635,640,645,650,655,660,665,670,675,680,685,690,695,700,705,710,715,720,725,730,735,740,745,750,755,760,765,770,775,780,785,790,795,800,805,810,815,820,825,830,835,840,845,850,855,860,865,870,875,880,885,890,895,900,905,910,915,920,925,930,935,939,940,942,944,946,948,950,952,955,958,960,964,967,970,975,980,985,988,990,992,995,1000,1005,1010,1015,1020,1025,1030,1035,1040,1045,1050,1055,1060,1065,1070,1075,1080,1085,1090,1095,1100,1105,1110,1115,1120,1125,1130,1135,1140,1145,1150,1155,1160,1165,1170,1175,1180,1185,1190,1195,1200,1205,1210,1215,1220,1225,1230,1235,1240,1245,1250,1255,1260,1265,1270,1275,1280,1285,1290,1295,1300,1305,1310,1315,1320,1325,1330,1335,1340,1345,1350,1355,1360,1365,1370,1375,1380,1385,1390,1395,1400,1405,1410,1415,1420,1425,1430,1435,1439,1440,1442,1444,1446,1448,1450,1452,1455,1458,1460,1464,1467,1470,1475,1480,1485,1488,1490,1492,1495,1500,1505,1510,1515,1520,1525,1530,1535,1540,1545,1550,1555,1560,1565,1570,1575,1580,1585,1590,1595,1600,1605,1610,1615,1620,1625,1630,1635,1640,1645,1650,1655,1660,1665,1670,1675,1680,1685,1690,1695,1700,1705,1710,1715,1720,1725,1730,1735,1740,1745,1750,1755,1760,1765,1770,1775,1780,1785,1790,1795,1800,1805,1810,1815,1820,1825,1830,1835,1840,1845,1850,1855,1860,1865,1870,1875,1880,1885,1890,1895,1900,1905,1910,1915,1920,1925,1930,1935,1939,1940,1942,1944,1946,1948,1950,1952,1955,1958,1960,1964,1967,1970,1975,1980,1985,1988,1990,1992,1995,2000,2005,2010,2015,2020,2025,2030,2035,2040,2045,2050,2055,2060,2065,2070,2075,2080,2085,2090,2095,2100,2105,2110,2115,2120,2125,2130,2135,2140,2145,2150,2155,2160,2165,2170,2175,2180,2185,2190,2195,2200,2205,2210,2215,2220,2225,2230,2235,2240,2245,2250,2255,2260,2265,2270,2275,2280,2285,2290,2295,2300,2305,2310,2315,2320,2325,2330,2335,2340,2345,2350,2355,2360,2365,2370,2375,2380,2385,2390,2395,2400,2405,2410,2415,2420,2425,2430,2435,2439,2440,2442,2444,2446,2448,2450,2452,2455,2458,2460,2464,2467,2470,2475,2480,2485,2488,2490,2492,2495,2500,2505,2510,2515,2520,2525,2530,2535,2540,2545,2550,2555,2560,2565,2570,2575,2580,2585,2590,2595,2600,2605,2610,2615,2620,2625,2630,2635,2640,2645,2650,2655,2660,2665,2670,2675,2680,2685,2690,2695,2700,2705,2710,2715,2720,2725,2730,2735,2740,2745,2750,2755,2760,2765,2770,2775,2780,2785,2790,2795,2800,2805,2810,2815,2820,2825,2830,2835,2840,2845,2850,2855,2860,2865,2870,2875,2880,2885,2890,2895,2900,2905,2910,2915,2920,2925,2930,2935,2939,2940,2942,2944,2946,2948,2950,2952,2955,2958,2960,2964,2967,2970,2975,2980,2985,2988,2990,2992,2995,3000,3005,3010,3015,3020,3025,3030,3035,3040,3045,3050,3055,3060,3065,3070,3075,3080,3085,3090,3095,3100,3105,3110,3115,3120,3125,3130,3135,3140,3145,3150,3155,3160,3165,3170,3175,3180,3185,3190,3195,3200,3205,3210,3215,3220,3225,3230,3235,3240,3245,3250,3255,3260,3265,3270,3275,3280,3285,3290,3295,3300,3305,3310,3315,3320,3325,3330,3335,3340,3345,3350,3355,3360,3365,3370,3375,3380,3385,3390,3395,3400,3405,3410,3415,3420,3425,3430,3435,3439,3440,3442,3444,3446,3448,3450,3452,3455,3458,3460,3464,3467,3470,3475,3480,3485,3488,3490,3492,3495,3500,3505,3510,3515,3520,3525,3530,3535,3540,3545,3550,3555,3560,3565,3570,3575,3580,3585,3590,3595,3600,3605,3610,3615,3620,3625,3630,3635,3640,3645,3650,3655,3660,3665,3670,3675,3680,3685,3690,3695,3700,3705,3710,3715,3720,3725,3730,3735,3740,3745,3750,3755,3760,3765,3770,3775,3780,3785,3790,3795,3800,3805,3810,3815,3820,3825,3830,3835,3840,3845,3850,3855,3860,3865,3870,3875,3880,3885,3890,3895,3900,3905,3910,3915,3920,3925,3930,3935,3939,3940,3942,3944,3946,3948,3950,3952,3955,3958,3960,3964,3967,3970,3975,3980,3985,3988,3990,3992,3995,4000,4005,4010,4015,4020,4025,4030,4035,4040,4045,4050,4055,4060,4065,4070,4075,4080,4085,4090,4095,4100,4105,4110,4115,4120,4125,4130,4135,4140,4145,4150,4155,4160,4165,4170,4175,4180,4185,4190,4195,4200,4205,4210,4215,4220,4225,4230,4235,4240,4245,4250,4255,4260,4265,4270,4275,4280,4285,4290,4295,4300,4305,4310,4315,4320,4325,4330,4335,4340,4345,4350,4355,4360,4365,4370,4375,4380,4385,4390,4395,4400,4405,4410,4415,4420,4425,4430,4435,4439,4440,4442,4444,4446,4448,4450,4452,4455,4458,4460,4464,4467,4470,4475,4480,4485,4488,4490,4492,4495,4500,4505,4510,4515,4520,4525,4530,4535,4540,4545,4550,4555,4560,4565,4570,4575,4580,4585,4590,4595,4600,4605,4610,4615,4620,4625,4630,4635,4640,4645,4650,4655,4660,4665,4670,4675,4680,4685,4690,4695,4700,4705,4710,4715,4720,4725,4730,4735,4740,4745,4750,4755,4760,4765,4770,4775,4780,4785,4790,4795,4800,4805,4810,4815,4820,4825,4830,4835,4840,4845,4850,4855,4860,4865,4870,4875,4880,4885,4890,4895,4900,4905,4910,4915,4920,4925,4930,4935,4939,4940,4942,4944,4946,4948,4950,4952,4955,4958,4960,4964,4967,4970,4975,4980,4985,4988,4990,4992,4995,5000,5005,5010,5015,5020,5025,5030,5035,5040,5045,5050,5055,5060,5065,5070,5075,5080,5085,5090,5095,5100,5105,5110,5115,5120,5125,5130,5135,5140,5145,5150,5155,5160,5165,5170,5175,5180,5185,5190,5195,5200,5205,5210,5215,5220,5225,5230,5235,5240,5245,5250,5255,5260,5265,5270,5275,5280,5285,5290,5295,5300,5305,5310,5315,5320,5325,5330,5335,5340,5345,5350,5355,5360,5365,5370,5375,5380,5385,5390,5395,5400,5405,5410,5415,5420,5425,5430,5435,5439,5440,5442,5444,5446,5448,5450,5452,5455,5458,5460,5464,5467,5470,5475,5480,5485,5488,5490,5492,5495,5500,5501]};
+const RANKS = ['E', 'D', 'C', 'B', 'A', 'S', 'G', 'X', 'H'];
+const KEY = 'bbuleRandomDmgCalc';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let st = null;
+try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+if (!st || typeof st !== 'object') {
+  // 처음 열면 재화 효율 계산기에 넣은 구간·시간·터트로그 모집 값을 가져옴
+  let rc = {}; try { rc = JSON.parse(localStorage.getItem('bbuleRewardCalc') || '{}') || {}; } catch (e) {}
+  const tu = rc.turt || {};
+  st = { from: rc.from || 3246, to: rc.to || 3495, time: rc.time || '', max: tu.max || '', mode: tu.mode || 'rnd', hours: tu.hours != null && tu.hours !== '' ? tu.hours : 24, extra: '',
+    m: Array.from({ length: 6 }, () => ({ on: true, rank: 'X', n: '' })) };
+}
+if (!Array.isArray(st.m) || st.m.length !== 6) st.m = Array.from({ length: 6 }, (_, i) => (st.m && st.m[i]) || { on: true, rank: 'X', n: '' });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+// 고용 횟수 데미지 (게임 ManagerHeroesImprove.GetHiredDmg 랜용 칸, 정식 1897 — 상수는 libil2cpp 바이트로 확인), 1 = 100%
+function hiredDmg(n, rank, click) {
+  n = Math.max(0, Math.floor(+n || 0));
+  if (click) return rank === 'H' || n <= 5000 ? n * 8e-5 : 0.4 + (n - 5000) * 4e-5;
+  return rank === 'H' || n <= 5000 ? n * 4e-4 : 2 + (n - 5000) * 2e-4;
+}
+function parseTime(s) {
+  s = String(s || '').trim(); if (!s) return null;
+  const h = /(\d+(?:\.\d+)?)\s*시간/.exec(s), m = /(\d+(?:\.\d+)?)\s*분/.exec(s), sc = /(\d+(?:\.\d+)?)\s*초/.exec(s);
+  if (h || m || sc) return (h ? +h[1] * 3600 : 0) + (m ? +m[1] * 60 : 0) + (sc ? +sc[1] : 0) || null;
+  const p = s.split(/[:：\s]+/).filter(Boolean).map(Number);
+  if (p.some((v) => !Number.isFinite(v))) return null;
+  const t = p.length === 1 ? p[0] * 60 : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2];
+  return t > 0 ? t : null;
+}
+const hms = (t) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return h ? `${h}시간 ${m}분` : `${m}분 ${String(s).padStart(2, '0')}초`; };
+const pctS = (v) => { const p = v * 100; return '+' + (p >= 100 ? Math.round(p).toLocaleString() : p.toFixed(p >= 10 ? 1 : 2)) + '%'; };
+const cnt = (v) => Math.round(v).toLocaleString();
+// 한 판 랜덤 횟수 (재화 효율 계산기 ③ · 시뮬레이터 '터트로그 › 오브 확률' 과 같은 계산: 버틀러 60초 점검 흉내, 시작 위치 12곳 평균)
+function turtRun(max, from, to, sec, mode) {
+  const nf = to - from + 1;
+  if (!(nf > 0) || !(sec > 0)) return null;
+  const dt = sec / nf, ev = [];
+  RW.boss.forEach((f) => { if (f >= from && f <= to) ev.push((f - from + 1) * dt); });
+  ev.sort((a, b) => a - b);
+  const P = 12, hrs = sec / 3600;
+  let rT = 0;
+  for (let p = 0; p < P; p++) {
+    let rp = Math.max(0, Math.floor(max)), j = 0, r = 0;
+    for (let c = (p + 0.5) * 60 / P; c <= sec + 60; c += 60) {
+      while (j < ev.length && ev[j] <= c) { rp++; j++; }
+      if (rp >= 2) { if (mode === 'half') { const a = rp >> 1; r += (rp - a) >> 1; } else r += rp >> 1; rp = 0; }
+    }
+    rT += r;
+  }
+  return { bosses: ev.length, rnd: rT / P + hrs * (mode === 'half' ? 0.25 : 0.5) };
+}
+
+function renderMercs() {
+  $('mercs').innerHTML = st.m.map((m, i) => `<tr>
+    <td>${i + 1}</td>
+    <td><input type="checkbox" data-on="${i}" ${m.on ? 'checked' : ''} aria-label="랜용 ${i + 1} 받음"></td>
+    <td><select data-rank="${i}">${RANKS.map((r) => `<option${m.rank === r ? ' selected' : ''}>${r}</option>`).join('')}</select></td>
+    <td class="r"><input class="tm" type="text" inputmode="numeric" data-n="${i}" value="${esc(m.n)}" placeholder="0"></td>
+    <td class="r" data-d="${i}"></td><td class="r" data-c="${i}"></td></tr>`).join('');
+}
+function renderInputs() {
+  $('rf').value = st.from; $('rt').value = st.to; $('rm').value = st.time || ''; $('rmax').value = st.max; $('rmode').value = st.mode; $('rh').value = st.hours; $('rx').value = st.extra;
+}
+const nOf = (m) => Math.max(0, Math.floor(+String(m.n || '').replace(/,/g, '') || 0));
+function renderOut() {
+  st.m.forEach((m, i) => {
+    const d = document.querySelector(`[data-d="${i}"]`), c = document.querySelector(`[data-c="${i}"]`);
+    if (d) d.textContent = pctS(hiredDmg(nOf(m), m.rank, false));
+    if (c) c.textContent = pctS(hiredDmg(nOf(m), m.rank, true));
+  });
+  const on = st.m.map((m, i) => ({ m, i })).filter((x) => x.m.on);
+  const sec = parseTime(st.time), max = +st.max > 0 ? Math.floor(+st.max) : null;
+  const from = +st.from, to = +st.to, okR = from > 0 && to >= from;
+  const R = max != null && sec && okR ? turtRun(max, from, to, sec, st.mode) : null;
+  const hrs = Math.max(0, Math.min(24, +st.hours || 0)), extra = Math.max(0, +st.extra || 0);
+  const runsDay = sec ? hrs * 3600 / sec : 0;
+  const perRun = R ? R.rnd : 0, perDay = perRun * runsDay + extra;
+  $('speed').innerHTML = !R ? `<p class="note"><b>${max == null ? '모집 횟수 최대치를 넣어 주세요.' : !okR ? '구간을 넣어 주세요.' : '한 판 시간을 넣어 주세요.'}</b>${extra > 0 ? ` 지금은 '그 밖에 하루 ${cnt(extra)}회'만 계산해요.` : ''}</p>`
+    : `<div class="sum">한 판(${hms(sec)}, 보스 ${R.bosses}마리)에 랜덤 횟수 <b>${R.rnd.toFixed(1)}</b>회 · 하루 ${runsDay.toFixed(1)}판 → <b>하루 ${cnt(perDay)}회</b>${on.length ? ` · 받는 랜용 ${on.length}명이면 한 명당 하루 약 <b>${cnt(perDay / on.length)}</b>회` : ''}</div>`;
+  if (!on.length) { $('out').innerHTML = '<p class="note"><b>① 에서 받는 랜용을 하나 이상 켜 주세요.</b></p>'; return; }
+  const share = on.length ? 1 / on.length : 0;
+  const run1 = perRun * share, day1 = perDay * share;
+  const after = (m, add) => nOf(m) + add;
+  // 줄마다: 지금 · 한 판 · 하루 · 오른 양
+  const rows = on.map(({ m, i }) => {
+    const n0 = nOf(m), d0 = hiredDmg(n0, m.rank, false);
+    const dRun = hiredDmg(n0 + run1, m.rank, false) - d0, dDay = hiredDmg(n0 + day1, m.rank, false) - d0;
+    const slow = m.rank !== 'H' && n0 >= 5000;
+    return `<tr><td>${i + 1} <span class="muted">${m.rank}</span></td><td class="r">${cnt(n0)}</td><td class="r"><b>${pctS(d0)}</b></td>
+      <td class="r">+${run1.toFixed(1)}회 <span class="muted">(${pctS(dRun)}p)</span></td><td class="r">+${cnt(day1)}회 <span class="muted">(${pctS(dDay)}p)</span></td>
+      </tr><tr><td></td><td colspan="4" class="muted" style="white-space:normal;font-size:12px;border-bottom-style:dashed">${slow ? '5,000회를 넘어서 1회당 0.02%' : m.rank === 'H' ? 'H 등급: 계속 1회당 0.04%' : `5,000회까지 ${cnt(5000 - n0)}회 남음 (그때까지 1회당 0.04%)`}</td></tr>`;
+  }).join('');
+  // 기간별 데미지 (일반 공격)
+  const PER = [['지금', 0], ['1일', 1], ['7일', 7], ['30일', 30], ['90일', 90], ['180일', 180], ['1년', 365]];
+  const tl = PER.map(([l, dd]) => `<tr><td>${l}</td>${on.map(({ m }) => { const n = after(m, day1 * dd); return `<td class="r"><b>${pctS(hiredDmg(n, m.rank, false))}</b><br><span class="muted" style="font-size:12px">${cnt(n)}회</span></td>`; }).join('')}</tr>`).join('');
+  const until5k = on.filter(({ m }) => m.rank !== 'H' && nOf(m) < 5000).map(({ m, i }) => `${i + 1}번 ${day1 > 0 ? `약 ${Math.ceil((5000 - nOf(m)) / day1).toLocaleString()}일` : '—'}`);
+  $('out').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>칸</th><th class="r">지금 횟수</th><th class="r">지금 데미지</th><th class="r">한 판</th><th class="r">하루</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h2 style="margin-top:16px">기간별 데미지 <span class="tag">일반 공격 · 고용 데미지 %</span></h2>
+    <div class="tbl-wrap"><table><thead><tr><th></th>${on.map(({ m, i }) => `<th class="r">${i + 1}번 ${m.rank}</th>`).join('')}</tr></thead><tbody>${tl}</tbody></table></div>
+    ${until5k.length ? `<p class="note">5,000회(+200%)까지: ${until5k.join(' · ')} — 그 뒤로는 오르는 속도가 절반이에요 (H 는 그대로).</p>` : ''}
+    ${day1 > 0 ? '' : '<p class="note">② 를 채우면 한 판 · 하루 · 기간별로 얼마나 오르는지 나와요.</p>'}`;
+}
+function renderAll() { renderMercs(); renderInputs(); renderOut(); }
+document.addEventListener('input', (e) => {
+  const t = e.target, d = t.dataset;
+  if (d.n != null) st.m[+d.n].n = t.value;
+  else if (t.id === 'rf') { const v = +t.value; if (v > 0) { st.to = Math.min(5501, v + 249 >= 5500 ? 5501 : v + 249); $('rt').value = st.to; } st.from = t.value; }
+  else if (t.id === 'rt') st.to = t.value;
+  else if (t.id === 'rm') st.time = t.value;
+  else if (t.id === 'rmax') st.max = t.value;
+  else if (t.id === 'rh') st.hours = t.value;
+  else if (t.id === 'rx') st.extra = t.value;
+  else return;
+  save(); renderOut();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target, d = t.dataset;
+  if (d.on != null) st.m[+d.on].on = t.checked;
+  else if (d.rank != null) st.m[+d.rank].rank = t.value;
+  else if (t.id === 'rmode') st.mode = t.value;
+  else return;
+  save(); renderOut();
+});
+renderAll();
+</script>
+</body>
+</html>
