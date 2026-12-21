@@ -39,8 +39,8 @@ a { color: var(--accent); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 label { display: inline-flex; align-items: center; gap: 6px; }
-input { font: 15px var(--f-num); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+input, select { font: 15px var(--f-num); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 input.fl { width: 6.2em; } input.tm { width: 7.5em; } input.pc { width: 4.6em; }
 .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .muted { color: var(--muted); }
@@ -63,7 +63,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-
 .next + .next { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
 @media (max-width: 520px) {
   h1 { font-size: 22px; }
-  input { font-size: 16px; }
+  input, select { font-size: 16px; }
   th, td { padding: 6px 3px; }
   table { font-size: 13px; }
   .card { padding: 12px; }
@@ -97,6 +97,24 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-
     <div class="row" style="margin-top:12px"><button class="btn" id="addNext" type="button">+ 구간 추가</button></div>
     <p class="note">'목표 시간' = 지금 구간과 1시간당 같은 양이 나오는 시간. 그보다 빨리 깨면 그 재화는 이득이에요. 예상 시간을 넣으면 1시간당 얼마나 더(덜) 받는지 보여 줘요.</p>
   </section>
+  <section class="card">
+    <h2>③ 터트로그 오브 확률 — 하루에 몇 % 오르나</h2>
+    <div class="row">
+      <label>터트로그 신격화 <select data-tu="god"><option value="0">없음</option><option value="1">1신</option><option value="2">2신</option><option value="3">3신</option><option value="4">4신</option><option value="5">5신</option><option value="6">6신</option></select></label>
+      <label>강림 <select data-tu="desc"><option value="0">없음</option><option value="1">1강림</option><option value="2">2강림</option><option value="3">3강림</option><option value="4">4강림</option><option value="5">5강림</option><option value="6">6강림</option><option value="7">7강림</option><option value="8">8강림</option><option value="9">9강림</option><option value="10">10강림</option><option value="11">11강림</option><option value="12">12강림</option><option value="13">13강림</option><option value="14">14강림</option><option value="15">15강림</option></select></label>
+      <span class="muted" id="tuK"></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label title="게임 모집 화면의 최대치 (기본 6 + 케일라 X · 노아 G · 실비아 H + 명예 훈장 연구)">모집 횟수 최대치 <input class="pc" type="number" min="0" step="1" data-tu="max" placeholder="예: 49"></label>
+      <label>버틀러 교환 <select data-tu="mode"><option value="rnd">전부 랜덤 횟수</option><option value="half">반반</option></select></label>
+      <label>하루에 <input class="pc" type="number" min="0" max="24" step="0.5" data-tu="hours"> 시간 돌림</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>지금 랜덤 횟수 합 (선택) <input class="tm" type="text" inputmode="numeric" data-tu="total" placeholder="랜용 6명 합"></label>
+    </div>
+    <div id="tuOut"></div>
+    <p class="note">터트로그 O 의 '오브 드랍 확률 + 랜덤 횟수 × 0.0001%' 는 <b>모든 랜용의 랜덤 횟수 합</b>에 비례하고, 신격화·강림 배율을 받아요. 터트로그는 <b>고용한 적만 있으면</b> 덱에 없어도 돼요. 구간과 한 판 시간은 ① 값을 써요. 모집 횟수는 환생하면 최대치로 채워지고, 이번 판에서 처음 깨는 보스 층마다 1개, 1시간에 1개 늘어요. 버틀러(모집 횟수 교환 켬)는 약 1분마다 2개 이상이면 전부 바꿔요: 전부 랜덤 = 2개당 랜덤 1 (홀수 1 버림) · 반반 = 절반은 명성, 나머지 2개당 랜덤 1. 보스는 일정한 간격으로 깬다고 보고, 오프라인 보상으로 들어오는 모집 횟수는 뺐어요. 오브 확률 = 층별 기본 확률 × (1 + 오브 드랍 보너스 합)이고, 보너스 합은 최대 700% 예요 (넘친 몫은 버려짐). 여기의 %p 는 그 보너스에 더해지는 양이에요.</p>
+  </section>
 
   <p class="note">보스를 잡을 때 받는 기대 개수로 계산해요 (일반 몬스터는 골드만 줘서 뺌). <b>코인 = 보스 코인 + 아이템 판매 + 환생 보상 25개</b> — 아이템은 획득 확률 100% 로 보스마다 1개 나와서 다 판다고 보고, 층마다 등급 확률 × 판매가(E·D 1 · C·B 2 · A 3 · S 4 · G 7 · X 8 · H 9)로 계산해요. 보스 코인·메달은 정해진 양(5001~5500층 중 5의 배수 층 보스는 1개 더 받을 확률 50% + 층당 0.1% 를 기대 개수로 더함), 정수·조각·오브·토큰·입자는 확률이라 실제로는 운에 따라 흔들려요. 조각·입자는 명성이 모자라면 덜 나와요. 뿔레 코어(정식 1894)는 3501층부터 5의 배수 층 보스가 확률로 1개 (3501~4000층 0.02~0.065% → 5251~5500층 9.6~11.5%, 5501층 100%), 획득 확률 증가는 안 받아요.</p>
 </div>
@@ -114,9 +132,10 @@ const linked = (a, b) => +b - +a === 249 || +b === autoTo(+a);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KEY = 'bbuleRewardCalc';
-let st = { from: 3246, to: 3495, time: '', bon: {}, next: [{ from: 3301, to: 3550, time: '' }] };
+let st = { from: 3246, to: 3495, time: '', bon: {}, next: [{ from: 3301, to: 3550, time: '' }], turt: { god: 6, desc: 15, max: '', mode: 'rnd', hours: 24, total: '' } };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') st = Object.assign(st, s); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+if (!st.turt || typeof st.turt !== 'object') st.turt = { god: 6, desc: 15, max: '', mode: 'rnd', hours: 24, total: '' };
 if (!Array.isArray(st.next) || !st.next.length) st.next = [{ from: 3301, to: 3550, time: '' }];
 // 예전에 저장한 '시작 + 249' 구간(예: 5251~5500)은 지금 규칙의 끝 층으로 맞춤 (5251층~ = 5501층까지, 2026-12-10)
 const fixTo = (r) => { if (+r.from > 0 && linked(r.from, r.to)) r.to = autoTo(+r.from); };
@@ -215,11 +234,59 @@ function renderOut() {
     el.innerHTML = `<p class="note" style="margin-top:6px">${a}~${b}층 · ${esc(rangeName(a, b))} · 보스 ${nx.nBoss}마리 <span class="muted">(지금 ${cur.nBoss}마리)</span> · ${coinParts(nx)}</p>
       <div class="tbl-wrap"><table><thead><tr><th>재화</th><th class="r">한 번에</th><th class="r">목표 시간</th>${Tn ? '<th class="r">1시간에</th><th class="r">대비</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>${summ}`;
   });
+  renderTurt();
+}
+
+// ③ 터트로그 오브 확률 (사용자 2026-12-21 '재화계산기에도 따로' — 시뮬레이터 '터트로그 › 오브 확률' 탭과 같은 계산, 게임 코드 테스트 18)
+//   오브 드랍 보너스 += 전체 랜덤 횟수 × 0.0001 × 0.01 × (1 + 신격화·강림 스킬 증폭 %) · 버틀러 60초 점검 흉내 (점검 시작 위치 12곳 평균)
+const TURT_PER = 0.0001 * 0.01, GOD_SKILL = [10, 12, 14, 16, 18, 20], DESC_SKILL = [2, 4, 6, 8, 10];
+const turtK = (g, b) => 1 + ((g > 0 ? GOD_SKILL[Math.min(6, g) - 1] : 0) + (b >= 11 ? DESC_SKILL[Math.min(15, b) - 11] : 0)) / 100;
+function turtRun(max, from, to, sec, mode) {
+  const nf = to - from + 1;
+  if (!(nf > 0) || !(sec > 0)) return null;
+  const dt = sec / nf, ev = [];
+  RW.boss.forEach((f) => { if (f >= from && f <= to) ev.push((f - from + 1) * dt); });
+  ev.sort((a, b) => a - b);
+  const P = 12, hrs = sec / 3600;
+  let rT = 0, fT = 0;
+  for (let p = 0; p < P; p++) {
+    let rp = Math.max(0, Math.floor(max)), j = 0, r = 0, fm = 0;
+    for (let c = (p + 0.5) * 60 / P; c <= sec + 60; c += 60) {
+      while (j < ev.length && ev[j] <= c) { rp++; j++; }
+      if (rp >= 2) { if (mode === 'half') { const a = rp >> 1; fm += a; r += (rp - a) >> 1; } else r += rp >> 1; rp = 0; }
+    }
+    rT += r; fT += fm;
+  }
+  return { bosses: ev.length, rp: Math.floor(max) + ev.length + hrs, rnd: rT / P + hrs * (mode === 'half' ? 0.25 : 0.5), fame: fT / P + (mode === 'half' ? hrs * 0.5 : 0) };
+}
+function renderTurt() {
+  const T = st.turt, K = turtK(+T.god || 0, +T.desc || 0), sec = parseTime(st.time), max = +T.max > 0 ? Math.floor(+T.max) : null;
+  $('tuK').textContent = '→ 배율 ×' + K.toFixed(2);
+  const okRange = +st.from > 0 && +st.to >= +st.from;
+  const R = max != null && sec && okRange ? turtRun(max, +st.from, +st.to, sec, T.mode) : null;
+  if (!R) { $('tuOut').innerHTML = `<p class="note"><b>${max == null ? '모집 횟수 최대치를 넣어 주세요.' : '① 구간과 걸린 시간을 넣어 주세요.'}</b></p>`; return; }
+  const hrsDay = Math.max(0, Math.min(24, +T.hours || 0)), runs = hrsDay * 3600 / sec, day = R.rnd * runs, dayPct = day * TURT_PER * K * 100;
+  const total = +String(T.total || '').replace(/,/g, '') || 0;
+  const f2 = (v, d) => v.toFixed(d);
+  const row = (l, v, n) => `<tr><td>${l}</td><td class="r"><b>${v}</b></td><td class="muted" style="white-space:normal">${n || ''}</td></tr>`;
+  $('tuOut').innerHTML = `<div class="tbl-wrap"><table><tbody>
+    ${row('한 판 모집 횟수', f2(R.rp, 1), `최대치 ${max} + 보스 ${R.bosses} + 시간 ${f2(sec / 3600, 2)}`)}
+    ${row('한 판 랜덤 횟수', f2(R.rnd, 1), T.mode === 'half' ? `반반: 명성 스택 ${f2(R.fame, 1)}` : '모집 2개 = 랜덤 1')}
+    ${row('하루 판 수', f2(runs, 1), `${hrsDay}시간 ÷ 한 판 ${hms(sec)}`)}
+    ${row('하루 랜덤 횟수', Math.round(day).toLocaleString(), '모든 랜용 합')}
+    ${row('하루 오브 확률 증가', '+' + f2(dayPct, 3) + '%p', `랜덤 × 0.0001% × 배율 ${K.toFixed(2)}`)}
+    ${row('30일', '+' + f2(dayPct * 30, 2) + '%p', '')}
+    ${row('1년', '+' + f2(dayPct * 365, 1) + '%p', '')}
+    ${total > 0 ? row('지금 터트로그 몫', '+' + f2(total * TURT_PER * K * 100, 2) + '%p', `랜덤 횟수 ${total.toLocaleString()} 기준`) : ''}
+    </tbody></table></div>`;
+}
+function renderTurtIn() {
+  document.querySelectorAll('[data-tu]').forEach((el) => { const v = st.turt[el.dataset.tu]; el.value = v == null ? '' : v; });
 }
 
 function renderAll() {
   $('cf').value = st.from; $('ct').value = st.to; $('cm').value = st.time || '';
-  renderBon(); renderNextInputs(); renderOut();
+  renderBon(); renderNextInputs(); renderTurtIn(); renderOut();
 }
 
 document.addEventListener('input', (e) => {
@@ -235,9 +302,11 @@ document.addEventListener('input', (e) => {
   }
   else if (d.nt != null) { const n = st.next[+d.nt]; n.to = t.value; LK.next[+d.nt] = linked(n.from, n.to); }
   else if (d.nm != null) st.next[+d.nm].time = t.value;
+  else if (d.tu) { st.turt[d.tu] = t.value; save(); renderTurt(); return; }
   else return;
   save(); renderOut();
 });
+document.addEventListener('change', (e) => { const d = e.target.dataset; if (d.tu && e.target.tagName === 'SELECT') { st.turt[d.tu] = e.target.value; save(); renderTurt(); } });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'addNext') {
